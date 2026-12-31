@@ -187,8 +187,6 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
   <div class="rbar">
    <select id="rb" aria-label="Book"></select><select id="rc" aria-label="Chapter"></select>
    <label class="toggle kjopt" hidden><input type="checkbox" id="rk"> King James too</label>
-   <span class="sp"></span>
-   <div class="prog"><div class="meter"><i id="pm"></i></div><span id="pt"></span></div>
   </div>
   <article class="page" id="rpage" aria-live="polite"></article>
  </div>
@@ -539,7 +537,6 @@ function go(b,c){rb=b;rc=c;kjOnly=false;closeSel();ls.set("wob_pos",{b,c});drawR
 function step(d){let i=BOOKS.findIndex(x=>x[0]===rb),c=rc+d;if(c<1){if(i===0)return;i--;c=BOOKS[i][1]}else if(c>BOOKS[i][1]){if(i===BOOKS.length-1)return;i++;c=1}go(BOOKS[i][0],c);$("read").scrollIntoView({block:"start"})}
 function drawRead(){
  $("rb").value=rb;fillCh();$("rc").value=String(rc);
- const n=Object.keys(ST).length;$("pm").style.width=Math.max(n/TOTAL*100,n?.6:0)+"%";$("pt").textContent=`${n} of ${TOTAL} chapters in street talk`;
  const st=ST[key(rb,rc)],wantK=$("rk").checked||(!st&&kjOnly),pg=$("rpage");
  let h=`<div class="bk">${esc(rb)}</div><h3>Chapter ${rc}</h3>`;
  if(!stReady){pg.innerHTML=h+`<p class="sub">Loading…</p>`;return}
