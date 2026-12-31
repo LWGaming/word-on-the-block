@@ -35,3 +35,7 @@ The Social feed, posting videos, sign-in and syncing across devices use Claude's
 ## About the street-talk text
 
 The street-talk verses are plain-talk paraphrases written for understanding. They aren't a word-for-word translation, so check the King James, or the translation your church uses, when the exact wording matters.
+
+## Credits
+
+Related verses (`refs.json`) are adapted and shortened from the cross-references at https://www.openbible.info/labs/cross-references/, licensed CC BY.
