@@ -2,6 +2,8 @@
 
 The Bible, straight up. Word on the Block puts scripture in plain street talk so it hits home, with the King James Version alongside if you want it.
 
+Open the app: https://lwgaming.github.io/word-on-the-block/
+
 ## What's in it
 
 - **Read:** all 66 books, 1,189 chapters and 31,102 verses in street talk, with the King James next to it as an option.
@@ -22,7 +24,7 @@ The Bible, straight up. Word on the Block puts scripture in plain street talk so
 The app loads its two Bible files, so it has to run from a web server. Double-clicking `index.html` won't load the verses.
 
 - **On your computer:** open a terminal in this folder, run `python3 -m http.server`, then go to http://localhost:8000
-- **Online:** turn on GitHub Pages for this repo (Settings > Pages, deploy from the main branch), and the app gets its own link.
+- **Online:** it runs on GitHub Pages at the link above.
 
 ## Made in Claude
 
