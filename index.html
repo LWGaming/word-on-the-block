@@ -291,6 +291,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .wfeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,20vw,220px),1fr));gap:12px}
 .vc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .vc video{width:100%;aspect-ratio:9/14;background:#000;display:block}
+.vc iframe{width:100%;aspect-ratio:9/14;border:0;background:#000;display:block}
 .vc .lk{--c:#5e2350;min-height:0;aspect-ratio:9/14;background:linear-gradient(170deg,var(--c),#3a1230 92%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;text-decoration:none;padding:12px}
 .vc .lk[data-c=Music]{--c:#a8321f}.vc .lk[data-c=Preaching]{--c:#7a5200}.vc .lk[data-c=Testimony]{--c:#1c5f8f}.vc .lk[data-c=Comedy]{--c:#8c2a76}.vc .lk[data-c=Talk]{--c:#2b6a1e}
 .vc .lk .pl{width:52px;height:52px;border-radius:50%;background:var(--gold);display:grid;place-items:center;align-self:center}
@@ -467,7 +468,21 @@ let usr=null,isAdmin=false;
 const fmt=ts=>{const d=new Date(ts),t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:"short",day:"numeric"})+" "+t};
 
 /* the pulpit: shared video feed */
-let vdb=null,AS=null,vids=[],wsrc="link";
+const PICKS=[
+{kind:"link",pick:1,cat:"Preaching",title:"Encouragement from Joyce Meyer",speaker:"Joyce Meyer",church:"Joyce Meyer Ministries",desc:"A word for anybody who needs to keep going today.",url:"https://www.instagram.com/reel/DNyd_DLXqqd/"},
+{kind:"link",pick:1,cat:"Preaching",title:"Encouragement from Joel Osteen",speaker:"Joel Osteen",church:"Lakewood Church",desc:"Hope for the season you are in right now.",url:"https://www.instagram.com/reel/DPt2FxuEX23/"},
+{kind:"link",pick:1,cat:"Preaching",title:"A word from Steven Furtick",speaker:"Steven Furtick",church:"Elevation Church",desc:"Preaching that meets you where you actually are.",url:"https://www.instagram.com/reel/DRFGbQEkjOb/"},
+{kind:"link",pick:1,cat:"Testimony",title:"Bryce Crawford shares his faith",speaker:"Bryce Crawford",church:"",desc:"A young voice talking about Jesus plain and honest.",url:"https://www.instagram.com/reel/DOe8hU5jxix/"},
+{kind:"link",pick:1,cat:"Talk",title:"Jennie Allen on trusting God",speaker:"Jennie Allen",church:"",desc:"Encouragement for a mind that will not slow down.",url:"https://www.instagram.com/reel/DHdht84uPU7/"},
+{kind:"link",pick:1,cat:"Preaching",title:"Samuel Rodriguez encouragement",speaker:"Samuel Rodriguez",church:"New Season",desc:"A calm word for a heavy week.",url:"https://www.instagram.com/reel/DNTgOtdsqOC/"},
+{kind:"link",pick:1,cat:"Preaching",title:"Bishop Kevin Foreman, straight talk",speaker:"Bishop Kevin Foreman",church:"Harvest Church",desc:"Direct, real, and rooted in the Word.",url:"https://www.instagram.com/reel/DMHGLsSMPkF/"},
+{kind:"link",pick:1,cat:"Talk",title:"Pastor West, a quiet word",speaker:"Pastor West",church:"",desc:"Slow down and hear God in the quiet.",url:"https://www.instagram.com/reel/DNSqwKguujq/"},
+{kind:"link",pick:1,cat:"Preaching",title:"Lovy L. Elias encouragement",speaker:"Lovy L. Elias",church:"Revelation Church",desc:"A Los Angeles voice with a word for today.",url:"https://www.instagram.com/reel/DHmLjI6SDLn/"},
+{kind:"link",pick:1,cat:"Talk",title:"Victoria Osteen encouragement",speaker:"Victoria Osteen",church:"Lakewood Church",desc:"A short reminder to hold on to hope.",url:"https://www.instagram.com/reel/DL2zTr3JDQ_/"},
+{kind:"link",pick:1,cat:"Testimony",title:"Contentment in Christ",speaker:"Kenny Vaughan",church:"The Right Fight",desc:"A short meditation on being content in Christ.",url:"https://www.instagram.com/reel/DRuUadZDuq7/"},
+{kind:"link",pick:1,cat:"Preaching",title:"The name of Jesus changes things",speaker:"Joel Osteen",church:"Lakewood Church",desc:"What the name of Jesus does in a real life.",url:"https://www.instagram.com/reel/DQ_vG2hkvsP/"}
+];
+let vdb=null,AS=null,vids=PICKS.slice(),wsrc="link";
 const wstat=t=>{$("wstat").textContent=t};
 const plat=u=>{try{const h=new URL(u).hostname.replace(/^www\.|^m\./,"");if(/youtu\.?be/.test(h))return"YouTube";if(h.includes("vimeo"))return"Vimeo";if(h.includes("facebook")||h==="fb.watch")return"Facebook";if(h.includes("tiktok"))return"TikTok";if(h.includes("instagram"))return"Instagram";return h}catch(e){return"link"}};
 document.querySelector(".wsrc").addEventListener("click",e=>{const b=e.target.closest("[data-src]");if(!b)return;wsrc=b.dataset.src;
@@ -485,10 +500,11 @@ async function drawVids(){const box=$("wfeed"),q=$("wq").value.trim().toLowerCas
  if(run!==drawVids.n)return;
  list.forEach(v=>{const c=document.createElement("article");c.className="vc";
   if(v.kind==="file"&&v.asset){const vd=document.createElement("video");vd.controls=true;vd.preload="metadata";vd.playsInline=true;vd.src="/_blob/"+encodeURIComponent(v.asset);c.append(vd)}
+  else if(v.kind==="link"&&/instagram\.com\/(reel|p)\/([\w-]+)/i.test(v.url||"")){const fr=document.createElement("iframe");fr.src="https://www.instagram.com/reel/"+v.url.match(/instagram\.com\/(?:reel|p)\/([\w-]+)/i)[1]+"/embed";fr.loading="lazy";fr.allowFullscreen=true;fr.setAttribute("scrolling","no");fr.title=v.title||"Instagram reel";c.append(fr)}
   else if(v.kind==="link"&&/^https:\/\//i.test(v.url||"")){const a=document.createElement("a");a.className="lk";a.href=v.url;a.target="_blank";a.rel="noopener noreferrer";
    a.dataset.c=catOf(v);a.innerHTML=`<span></span><div class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></div><div><h4></h4><span></span></div>`;
    const sp=a.querySelectorAll("span");sp[0].textContent=catOf(v)+(isReel(v)?" · Reel":"");a.querySelector("h4").textContent=v.title||"Untitled";sp[1].textContent=plat(v.url)+" ↗";c.append(a)}
-  const bd=document.createElement("div");bd.className="bd";const h=document.createElement("h4");h.textContent=v.title||"Untitled";if(v.kind==="file")bd.append(h);
+  const bd=document.createElement("div");bd.className="bd";const h=document.createElement("h4");h.textContent=v.title||"Untitled";bd.append(h);
   const by=document.createElement("div");by.className="by";const poster=v.uid===uid?"you":((ps[v.uid]&&ps[v.uid].name)||"someone");
   const who=[v.speaker,v.church].filter(Boolean).join(" · ");by.textContent=v.pick?who:who+(who?" — ":"")+"posted by "+poster+", "+fmt(v.ts||0);bd.append(by);
   if(v.desc){const d=document.createElement("div");d.className="ds";d.textContent=v.desc;bd.append(d)}
@@ -714,7 +730,7 @@ fetch("street.json").then(r=>r.json()).then(a=>{a.forEach(x=>ST[key(x.b,x.c)]=x)
  try{uid=await usr.id();isAdmin=(await usr.canEdit())===true}catch(e){}
  $("wadd").hidden=!isAdmin;
  vdb=db.collection("videos");
- vdb.orderBy("ts","desc").limit(120).onSnapshot(s=>{vids=s.docs.map(d=>({id:d.id,...d.data()}));drawVids()},()=>{$("wfeed").textContent="Couldn't load the videos right now."});
+ vdb.orderBy("ts","desc").limit(120).onSnapshot(s=>{const got=s.docs.map(d=>({id:d.id,...d.data()}));vids=got.concat(PICKS.filter(x=>!got.some(y=>y.url===x.url)));drawVids()},()=>{$("wfeed").textContent="Couldn't load the videos right now."});
  window.claude.use("assets").then(a=>{AS=a}).catch(()=>{});
  if(uid){sdb=db.collection("data/users/"+uid);
   sdb.onSnapshot(s=>{const local=ls.get("wob_studies")||[];studies=s.docs.map(d=>({...d.data(),id:d.id}));
