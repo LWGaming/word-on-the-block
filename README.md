@@ -1,6 +1,6 @@
-# Word on the Block
+# Word on the Bloq
 
-The Bible, straight up. Word on the Block puts scripture in plain street talk so it hits home, with the King James Version alongside if you want it.
+The Bible, straight up. Word on the Bloq puts scripture in plain street talk so it hits home, with the King James Version alongside if you want it.
 
 Open the app: https://lwgaming.github.io/word-on-the-block/
 

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Word on the Block</title>
+<title>Word on the Bloq</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta property="og:title" content="Word on the Block">
+<meta property="og:title" content="Word on the Bloq">
 <meta property="og:description" content="The Bible, straight up. Every verse in plain street talk.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lwgaming.github.io/word-on-the-block/">
@@ -144,7 +144,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .hero button{border-color:#fff3ec;color:#fff3ec}.hero button.go{color:#3a1230;border-color:var(--gold)}
 @media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.hbtns{margin-bottom:0}}
 </style>
-<nav class="nav"><button type="button" class="brand" id="brand" aria-label="Word on the Block. Back to the beginning">Word on the Block</button><a href="#read">Read</a><a href="#word">Topics</a><a href="#study">Study</a><a href="#social">Social</a></nav>
+<nav class="nav"><button type="button" class="brand" id="brand" aria-label="Word on the Bloq. Back to the beginning">Word on the Bloq</button><a href="#read">Read</a><a href="#word">Topics</a><a href="#study">Study</a><a href="#social">Social</a></nav>
 <header class="hero band" id="home">
  <div class="wrap hgrid">
   <div>
@@ -632,7 +632,7 @@ $("rel").addEventListener("click",e=>{const r=e.target.closest("[data-rel]"),st=
 $("vback").addEventListener("click",()=>{const t=trail.slice(),p=t.pop();if(!p)return;keepPanel="rel";openSel(p.s,p.scope);keepPanel="";trail=t;$("vback").hidden=!t.length});
 
 /* verse graphics: drawn on this device, 1080 px wide */
-const GL={block:["Sunset on the block","url(block.jpg) center 60%/130%"],cali:["Cali sunset","linear-gradient(#3a1230,#c72c5e 60%,#ff9a4a)"],night:["Plum night","linear-gradient(#1f0c1b,#5e2350)"],gold:["Golden hour","linear-gradient(#ffd08a,#ff9a4a)"],cream:["Cream","linear-gradient(#fdf5f1,#fbe3d8)"]};
+const GL={block:["Sunset on the bloq","url(block.jpg) center 60%/130%"],cali:["Cali sunset","linear-gradient(#3a1230,#c72c5e 60%,#ff9a4a)"],night:["Plum night","linear-gradient(#1f0c1b,#5e2350)"],gold:["Golden hour","linear-gradient(#ffd08a,#ff9a4a)"],cream:["Cream","linear-gradient(#fdf5f1,#fbe3d8)"]};
 const GF={bold:["Bold","400 100px Anton",1.2,"Anton, Impact, sans-serif",400],clean:["Clean","700 100px 'Work Sans'",1.32,"'Work Sans', system-ui, sans-serif",700],fancy:["Cursive","400 100px 'Great Vibes'",1.22,"'Great Vibes', cursive",400]};
 const GS={post:["Post",1350],square:["Square",1080],story:["Story",1920]};
 let gv=null,gblob=null,gname="",gbg=null,gback=null,grun=0,gdl=null;const gp={look:"block",font:"bold",size:"post",...(ls.get("wob_gfx")||{})};
@@ -659,8 +659,8 @@ async function gdraw(){const run=++grun,v=gv,W=1080,H=GS[gp.size][1],f=GF[gp.fon
  const lh=lo*f[2],th=lines.length*lh,y0=top+(H-top-bot-th-refH)/2;x.textAlign="center";x.textBaseline="alphabetic";x.fillStyle=ink;if(!dark){x.shadowColor="#000c";x.shadowBlur=22;x.shadowOffsetY=2}
  lines.forEach((l,i)=>x.fillText(l,W/2,y0+i*lh+lo*(gp.font==="bold"?1.02:.95)));
  x.fillStyle=acc;x.font="400 54px Anton, Impact, sans-serif";x.fillText(v.ref,W/2,y0+th+88);
- x.fillStyle=ink;x.globalAlpha=.85;x.font="400 32px Anton, Impact, sans-serif";x.fillText("Word on the Block",W/2,H-(story?230:62));
- gname="Word-on-the-Block_"+v.ref.replace(/[^A-Za-z0-9]+/g,"-")+"_"+gp.size+".jpg";
+ x.fillStyle=ink;x.globalAlpha=.85;x.font="400 32px Anton, Impact, sans-serif";x.fillText("Word on the Bloq",W/2,H-(story?230:62));
+ gname="Word-on-the-Bloq_"+v.ref.replace(/[^A-Za-z0-9]+/g,"-")+"_"+gp.size+".jpg";
  c.toBlob(b=>{if(run!==grun||!b)return;gblob=b},"image/jpeg",.92);$("gimg").src=c.toDataURL("image/jpeg",.92);$("gimg").alt=v.ref+": "+v.s}
 const gsay=t=>{$("gstat").textContent=t};
 function gopen(s){gback=s;gv=verseOf(s);gblob=null;$("gimg").removeAttribute("src");$("gfx").hidden=false;$("gfx").scrollTop=0;document.documentElement.style.overflow="hidden";gsay("You can also press and hold the picture to save it.");gdraw();$("gx").focus({preventScroll:true})}
