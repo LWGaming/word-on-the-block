@@ -239,7 +239,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 <section class="band" id="study">
  <div class="wrap">
   <h2>The Study</h2>
-  <p class="note">Go deep on one passage. Work through each step, save it to your own list, or copy it to share with your group.</p>
+  <p class="note">Go deep on one passage. Work through each step, and save it to your own list.</p>
   <div class="sgrid">
    <form class="form" id="sform">
     <div class="step"><h3><i>1</i>Pick your passage</h3><p>Choose a verse or a few verses. Short is fine. Deep beats long.</p>
@@ -260,7 +260,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
      <label for="f_pray">My prayer</label><textarea id="f_pray"></textarea></div>
     <div class="step"><h3><i>7</i>Bring it to the group</h3><p>Questions you still got, or something to ask your group.</p>
      <label for="f_q">Questions</label><textarea id="f_q"></textarea>
-     <div class="fbtns"><button type="submit" class="go">Save study</button><button type="button" id="copyS">Copy as text</button><button type="button" id="clearS">Start fresh</button></div>
+     <div class="fbtns"><button type="submit" class="go">Save study</button><button type="button" id="clearS">Start fresh</button></div>
      <div class="status" id="sstat" role="status"></div></div>
    </form>
    <aside class="side"><h3>My studies</h3><p class="note" id="savenote">Only you can see these.</p><ul class="saved" id="slist"></ul><h3 class="mlist" style="margin-top:26px">My verses</h3><p class="note">Saved, highlighted and noted verses. Only you can see these.</p><ul class="saved" id="mlist"></ul></aside>
@@ -367,7 +367,6 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
   <button type="button" class="tile" data-a="prel" aria-expanded="false" aria-controls="rel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/></svg><span>Related</span></button>
   <button type="button" class="tile" data-a="graphic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.500" r="1.500"/><path d="m5 18 5-5 3 3 2.500-2.500L20 18"/></svg><span>Graphic</span></button>
   <button type="button" class="tile" data-a="save"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Save</span></button>
-  <button type="button" class="tile" data-a="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V5a1 1 0 0 1 1-1h9"/></svg><span>Copy</span></button>
   <button type="button" class="tile" data-a="chapter" id="tchap" aria-label="Read full chapter"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg><span>Chapter</span></button>
  </div>
  <div class="nbox" id="nbox" hidden><h3>Study</h3><label for="ntext">My notes (only you see these)</label><textarea id="ntext" maxlength="2000" placeholder="What it say? What it mean? How it hit you?"></textarea><div><button type="button" class="go" data-a="nsave">Save note</button><button type="button" data-a="study">Full study guide</button><button type="button" data-a="ndel" id="ndel" hidden>Delete note</button></div></div>
@@ -446,7 +445,6 @@ let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},studyDirty=(
 const draft=ls.get("wob_draft");draft?fillForm(draft):F.f_date.value=today();
 $("sform").addEventListener("input",()=>ls.set("wob_draft",readForm()));
 const sstat=m=>{$("sstat").textContent=m;clearTimeout(sstat.t);sstat.t=setTimeout(()=>$("sstat").textContent="",3000)};
-const asText=o=>[["Passage",o.f_ref+" ("+o.f_date+")"],["Scripture",o.f_text],["Backstory",o.f_ctx],["What it say",o.f_obs],["Key words",o.f_words],["What it mean",o.f_mean],["Cross references",o.f_xref],["How it hit me",o.f_app],["My one move",o.f_step],["Prayer",o.f_pray],["Questions",o.f_q]].filter(r=>r[1]&&r[1].trim()).map(r=>r[0].toUpperCase()+"\n"+r[1]).join("\n\n");
 const drawSaved=()=>{const ul=$("slist");ul.textContent="";
  if(!studies.length){const li=document.createElement("li");li.textContent="No studies saved yet. Your first one will show up here.";ul.append(li);return}
  studies.slice().sort((a,b)=>(b.saved||0)-(a.saved||0)).forEach(s=>{const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
@@ -461,7 +459,6 @@ async function saveStudy(){const o=readForm();if(!o.f_ref.trim())o.f_ref="Untitl
  else{studies=studies.filter(s=>s.id!==id).concat(rec);ls.set("wob_studies",studies);drawSaved();sstat("Saved on this device.")}
  markClean();return true}
 $("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){sstat("Add a passage first.");F.f_ref.focus();return}saveStudy()});
-$("copyS").onclick=async()=>{try{await navigator.clipboard.writeText(asText(readForm()));sstat("Copied.")}catch(e){sstat("Copy was blocked by the browser.")}};
 $("clearS").onclick=()=>{clearForm();sstat("Fresh page.")};
 studies=ls.get("wob_studies")||[];drawSaved();
 
@@ -592,14 +589,13 @@ addEventListener("pagehide",()=>{if(sel&&$("gfx").hidden)closeSel()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sel&&$("gfx").hidden)closeSel()});
 $("vact").addEventListener("click",async e=>{if(!sel)return;const s=sel,h=e.target.closest("[data-hl]"),m=marks[K(s)]||{};
  if(h){putMark(s,{hl:h.dataset.hl===m.hl?"":h.dataset.hl});return}
- const a=e.target.closest("[data-a]");if(!a)return;const v=verseOf(s),txt=[v.ref,v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n"),note=$("ntext").value.trim();
+ const a=e.target.closest("[data-a]");if(!a)return;const v=verseOf(s),note=$("ntext").value.trim();
  switch(a.dataset.a){
   case "pstudy":case "prel":{const p=a.dataset.a.slice(1);panel($(PN[p]).hidden?p:"");break}
   case "graphic":gopen(s);break;
   case "save":putMark(s,{saved:!m.saved});vstat(m.saved?"Removed from saved.":"Saved to My verses (in Study).");break;
   case "nsave":putMark(s,{note});vstat(note?"Note saved.":"Note removed.");break;
   case "ndel":$("ntext").value="";putMark(s,{note:""});vstat("Note deleted.");break;
-  case "copy":try{await navigator.clipboard.writeText(txt);vstat("Copied.")}catch(err){vstat("Copy was blocked by the browser.")}break;
   case "chapter":fullChapter(s);break;
   case "study":{const kept=studyDirty();if(kept&&!await saveStudy()){vstat("Couldn't save the study you had open, so it's still there.");break}
    clearForm();F.f_ref.value=v.ref;F.f_text.value=[v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n\n");F.f_obs.value=note;markClean();ls.set("wob_draft",readForm());closeSel();location.hash="study";sstat(kept?"Your last study is saved. This is a new one.":"");break}
