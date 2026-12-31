@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word on the Block</title>
+<meta name="claude:search" content="A Bible app that puts scripture in plain street talk so it hits home. Readers go book by book and chapter by chapter, browse verses by topic, fill out a guided in-depth Bible study template and save their studies, and scroll a Social feed of Christian reels, music, preaching, testimonies and church comedy. Bold Cali-sunset orange and plum block-party poster style, like a Bible study app or a church community board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, real, respectful — a big brother explaining scripture on the stoop
+   IDEA: a block-party flyer / church mural painted on a brick wall at sunrise
+   PICTURE: verse-of-the-day poster over a skyline with gold sunrise rays
+   COLOUR+TYPE: plum night #3a1230, sunset orange #ff9a4a, hot pink #c72c5e; Anton + Work Sans
+   LAYOUT: poster hero, then The Word, The Study, The Chat as full bands */
+:root{color-scheme:light dark;--bg:light-dark(#fdf5f1,#1f0c1b);--ink:light-dark(#2a1024,#fff3ec);--mute:light-dark(#6d5264,#cdb3c1);--card:light-dark(#ffffff,#2f1529);--line:light-dark(#f0ddd6,#4d2a44);--gold:#ff9a4a;--red:light-dark(#c72c5e,#ff7ba3);--deep:#3a1230}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0;letter-spacing:.01em}
+h2{font-size:clamp(32px,5vw,48px)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:2px solid var(--ink);background:transparent;padding:0 16px;font-weight:700;cursor:pointer}
+button.go{background:var(--gold);border-color:var(--gold);color:#3a1230}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+/* bottom tab bar + verse sheet */
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;width:min(620px,calc(100% - 16px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;border-radius:24px;background:light-dark(#fffffff2,#2f1529f2);border:1px solid var(--line);box-shadow:0 10px 30px #0003;backdrop-filter:blur(10px)}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:18px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700}
+.tabbar a[aria-current=true]{background:light-dark(#fbe3d8,#4d2a44);color:var(--ink)}
+.tabbar a[aria-current=true] .ic{color:var(--red)}
+@media(max-width:760px){.nav a{display:none}}
+.vs[aria-pressed=true]{background:transparent;text-decoration:underline dotted var(--red) 2px;text-underline-offset:5px}
+.vs.hl-yellow{background:#ffd60a;color:#3a1230}.vs.hl-pink{background:light-dark(#f7a1e0,#9c2f83)}.vs.hl-green{background:light-dark(#a6e887,#2b721c)}.vs.hl-blue{background:light-dark(#7fcdf7,#1668a3)}
+.vs[class*=hl-]{text-decoration-color:currentColor}.vs[class*=hl-] :is(sup,.mk,.vn,.k){color:inherit;border-color:currentColor}
+.vs .mk{display:inline-flex;vertical-align:-5px;margin-left:6px;color:var(--red)}.vs .mk .ic{width:18px;height:18px}
+.vs .vn{display:block;font-size:14px;color:var(--mute);margin:2px 0 4px;padding-left:10px;border-left:3px solid var(--red);white-space:pre-wrap}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:21;width:min(480px,calc(100% - 16px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 -4px 24px #0003;padding:8px 10px;max-height:60vh;overflow-y:auto}
+.sheet[hidden]{display:none}
+.shd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.shd b{flex:1;font-size:14px;line-height:1.2}
+.shd .x{min-height:32px;width:32px;padding:0;border-radius:99px;border:0;background:var(--line);font-size:18px;line-height:1;flex:none}
+.sw{display:flex;gap:8px;align-items:center;flex:none}
+.sw button{position:relative;width:28px;height:28px;min-height:28px;padding:0;border-radius:99px;border:2px solid #0002}
+.sw button::after{content:"";position:absolute;inset:-9px -5px}
+.sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.sw .c0{background:linear-gradient(135deg,transparent 45%,var(--red) 45% 55%,transparent 55%),var(--card);border-color:var(--line)}
+.srow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.tile{min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:12px;background:transparent;font-size:12px;font-weight:600;padding:4px 0}
+.tile .ic{width:20px;height:20px}
+.tile[aria-pressed=true]{background:var(--gold);color:#3a1230}
+.nbox{margin-top:8px}.nbox label{font-weight:700;font-size:13px}
+.nbox textarea{width:100%;min-height:64px;margin:4px 0 6px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;resize:vertical}
+.nbox div{display:flex;gap:8px;flex-wrap:wrap}
+.nbox button{min-height:40px;font-size:14px}
+.sstat2{font-size:13px;color:var(--mute);margin-top:4px;text-align:center}.sstat2:empty{display:none}
+.mlist{margin-top:10px}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff3ec;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px max(5vw,16px)}
+.nav b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:var(--gold);margin-right:auto}
+.nav a{color:#fff3ec;text-decoration:none;font-weight:700;padding:10px 4px}
+.nav a:hover{color:var(--gold)}
+.hero{background:var(--deep);color:#fff3ec;position:relative;overflow:hidden;padding-bottom:0}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(20px,4vw,56px);align-items:end}
+.hero h1{font-size:clamp(44px,7vw,84px);color:#fff3ec}
+.hero h1 span{color:var(--gold)}
+.hero p{color:#ecd3de;max-width:34em;font-size:17px}
+.poster{border-radius:18px;background:#5e2350;margin-bottom:clamp(28px,4vw,56px)}
+.vod{position:relative;padding:clamp(22px,4vw,40px);max-width:560px}
+.vod small{display:inline-block;background:var(--gold);color:#3a1230;font-weight:700;padding:4px 10px;border-radius:6px;font-size:13px}
+.vod q{display:block;font-family:Anton,sans-serif;font-size:clamp(26px,3.4vw,38px);line-height:1.12;margin:14px 0 10px;quotes:none;color:#fff}
+.vod .ref{font-weight:700;color:#ffc08a}
+.vod .kjv{color:#f7e0e4;font-size:15px;margin-top:8px;font-style:italic;max-width:34em}
+.hbtns{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 clamp(28px,4vw,56px)}
+.hero button{border-color:#fff3ec;color:#fff3ec}.hero button.go{color:#3a1230;border-color:var(--gold)}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.hbtns{margin-bottom:0}}
+</style>
+<nav class="nav"><b>Word on the Block</b><a href="#read">Read</a><a href="#word">Topics</a><a href="#study">Study</a><a href="#social">Social</a></nav>
+<header class="hero band" id="home">
+ <div class="wrap hgrid">
+  <div>
+   <h1>The Bible, <span>straight up.</span></h1>
+   <p>Every verse in plain street talk. Read it, then break it down with a real study guide.</p>
+   <div class="hbtns"><button class="go" onclick="location.hash='read'">Start reading</button><button onclick="location.hash='word'">Verses by topic</button><button onclick="location.hash='study'">Do a study</button></div>
+  </div>
+  <div class="poster" id="poster">
+   <div class="vod"><small>Verse of the day</small><q id="vq"></q><div class="ref" id="vr"></div><div class="kjv" id="vk" hidden></div></div>
+  </div>
+ </div>
+</header>
+
+<style>
+#read{border-bottom:1px solid var(--line)}
+.rbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 8px}
+.rbar select{min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px}
+.rbar .sp{flex:1}
+.prog{font-size:14px;color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meter{width:160px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:var(--red)}
+.page{max-width:760px;margin:26px auto 0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,48px)}
+.page .bk{font-weight:700;color:var(--red);font-size:14px}
+.page h3{font-size:clamp(32px,5vw,46px);margin:4px 0 4px}
+.page .sub{color:var(--mute);margin:0 0 20px}
+.vs{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:6px 8px;margin:0 -8px;min-height:0;font-weight:400;font-size:18px;line-height:1.6;background:transparent}
+.vs{-webkit-tap-highlight-color:transparent}
+@media(hover:hover){.vs:where(:not([aria-pressed=true]):hover){background:light-dark(#fdeee6,#3a1b33)}}
+.vs sup{font-weight:700;color:var(--red);font-size:12px;margin-right:6px}
+.vs .k{display:block;color:var(--mute);font-style:italic;font-size:15px;line-height:1.5;margin:2px 0 4px;padding-left:10px;border-left:3px solid var(--gold)}
+.vact{position:sticky;bottom:12px;display:none;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--deep);color:#fff3ec;padding:10px;border-radius:14px;margin-top:14px;box-shadow:0 8px 24px #0004}
+.vact b{align-self:center;margin-right:6px}
+.vact button{border-color:#fff3ec;color:#fff3ec;min-height:40px;font-size:14px}
+.soon{text-align:center;padding:10px 0}
+.soon p{color:var(--mute)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
+</style>
+<section class="band" id="read">
+ <div class="wrap">
+  <h2>Read</h2>
+  <div class="rbar">
+   <select id="rb" aria-label="Book"></select><select id="rc" aria-label="Chapter"></select>
+   <label class="toggle kjopt" hidden><input type="checkbox" id="rk"> King James too</label>
+   <span class="sp"></span>
+   <div class="prog"><div class="meter"><i id="pm"></i></div><span id="pt"></span></div>
+  </div>
+  <article class="page" id="rpage" aria-live="polite"></article>
+ </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}
+.tools input{flex:1 1 240px;min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:0 14px}
+.chip{border:2px solid var(--line);border-radius:999px;min-height:40px;padding:0 14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toggle{display:flex;align-items:center;gap:8px;font-weight:500}
+.toggle[hidden]{display:none}
+.toggle input{width:20px;height:20px;accent-color:var(--red)}
+.verses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.v{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.v .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.v h3{font-size:24px}
+.tag{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+.v .st{font-size:17px;font-weight:500}
+.v .kj{color:var(--mute);font-style:italic;font-size:15px;border-left:3px solid var(--gold);padding-left:10px}
+.v .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.v .act button{min-height:40px;font-size:14px;padding:0 12px}
+.empty{color:var(--mute);padding:20px 0}
+.note{font-size:13px;color:var(--mute)}
+</style>
+
+<style>
+#study{background:light-dark(#fae8e0,#28101f)}
+.sgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.form{background:var(--card);border-radius:16px;padding:clamp(18px,3vw,32px);border:1px solid var(--line)}
+.step{border-top:1px solid var(--line);padding:18px 0}
+.step:first-of-type{border-top:0;padding-top:0}
+.step h3{font-size:22px;display:flex;gap:10px;align-items:baseline}
+.step h3 i{font-style:normal;background:#c72c5e;color:#fff;font-family:"Work Sans";font-weight:700;font-size:14px;border-radius:999px;padding:2px 10px}
+.step p{margin:4px 0 10px;color:var(--mute);font-size:15px}
+.form label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.form input,.form textarea{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px}
+.form textarea{min-height:88px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.fbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.side h3{font-size:24px;margin-bottom:10px}
+.saved{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.saved li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.saved li button{min-height:36px;font-size:14px;padding:0 10px}
+.saved b{display:block}.saved span{font-size:13px;color:var(--mute)}
+.status{font-size:14px;color:var(--mute);min-height:22px}
+@media(max-width:820px){.sgrid{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="study">
+ <div class="wrap">
+  <h2>The Study</h2>
+  <p class="note">Go deep on one passage. Work through each step, save it to your own list, or copy it to share with your group.</p>
+  <div class="sgrid">
+   <form class="form" id="sform">
+    <div class="step"><h3><i>1</i>Pick your passage</h3><p>Choose a verse or a few verses. Short is fine. Deep beats long.</p>
+     <div class="row2"><div><label for="f_ref">Passage</label><input id="f_ref" placeholder="e.g. Psalm 23:1–4"></div><div><label for="f_date">Date</label><input id="f_date" type="date"></div></div>
+     <label for="f_text">Write it out (from here or your own Bible)</label><textarea id="f_text"></textarea></div>
+    <div class="step"><h3><i>2</i>Know the backstory</h3><p>Who wrote it? Who were they talking to? What was going on at the time? Read the chapter around it.</p>
+     <label for="f_ctx">Context</label><textarea id="f_ctx"></textarea></div>
+    <div class="step"><h3><i>3</i>What it say</h3><p>Just the facts. Who, what, where. Circle words that repeat or jump out.</p>
+     <label for="f_obs">What I see</label><textarea id="f_obs"></textarea>
+     <label for="f_words">Key words to look up</label><input id="f_words" placeholder="e.g. shepherd, want, valley"></div>
+    <div class="step"><h3><i>4</i>What it mean</h3><p>Put it in your own words, like you explaining it to your little cousin. What is God showing about Himself and about people?</p>
+     <label for="f_mean">In my own words</label><textarea id="f_mean"></textarea>
+     <label for="f_xref">Other verses that back it up</label><input id="f_xref" placeholder="e.g. John 10:11, Isaiah 40:11"></div>
+    <div class="step"><h3><i>5</i>How it hit me</h3><p>Where does this show up in your life right now? What's one thing you gon' do different this week?</p>
+     <label for="f_app">Real life</label><textarea id="f_app"></textarea>
+     <label for="f_step">My one move this week</label><input id="f_step"></div>
+    <div class="step"><h3><i>6</i>Talk to God</h3><p>Pray it back. Thank Him, be honest, ask for help.</p>
+     <label for="f_pray">My prayer</label><textarea id="f_pray"></textarea></div>
+    <div class="step"><h3><i>7</i>Bring it to the group</h3><p>Questions you still got, or something to ask your group.</p>
+     <label for="f_q">Questions</label><textarea id="f_q"></textarea>
+     <div class="fbtns"><button type="submit" class="go">Save study</button><button type="button" id="copyS">Copy as text</button><button type="button" id="clearS">Start fresh</button></div>
+     <div class="status" id="sstat" role="status"></div></div>
+   </form>
+   <aside class="side"><h3>My studies</h3><p class="note" id="savenote">Only you can see these.</p><ul class="saved" id="slist"></ul><h3 class="mlist" style="margin-top:26px">My verses</h3><p class="note">Saved, highlighted and noted verses. Only you can see these.</p><ul class="saved" id="mlist"></ul></aside>
+  </div>
+ </div>
+</section>
+
+<style>
+#social{background:light-dark(#fae8e0,#28101f)}
+.wadd{margin:16px 0}
+.wadd summary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--gold);color:#3a1230;font-weight:700;cursor:pointer;list-style:none}
+.wadd summary::-webkit-details-marker{display:none}
+.wadd form{margin-top:12px;max-width:560px}
+.wpost label[hidden]{display:none}
+.wpost select{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.wcats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.wpost{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
+.wpost h3{font-size:24px}
+.wpost label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.wpost input[type=text],.wpost input[type=url],.wpost textarea{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-weight:400}
+.wpost textarea{min-height:70px;resize:vertical}
+.wsrc{display:flex;gap:8px;flex-wrap:wrap}
+.wsrc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.wpost .hint{font-size:13px;color:var(--mute);font-weight:400}
+.wstat{font-size:14px;color:var(--mute);min-height:1.4em}
+.wtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.wtools input{flex:1 1 220px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px}
+.wfeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,20vw,220px),1fr));gap:12px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.vc video{width:100%;aspect-ratio:9/14;background:#000;display:block}
+.vc .lk{--c:#5e2350;min-height:0;aspect-ratio:9/14;background:linear-gradient(170deg,var(--c),#3a1230 92%);color:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;text-decoration:none;padding:12px}
+.vc .lk[data-c=Music]{--c:#a8321f}.vc .lk[data-c=Preaching]{--c:#7a5200}.vc .lk[data-c=Testimony]{--c:#1c5f8f}.vc .lk[data-c=Comedy]{--c:#8c2a76}.vc .lk[data-c=Talk]{--c:#2b6a1e}
+.vc .lk .pl{width:52px;height:52px;border-radius:50%;background:var(--gold);display:grid;place-items:center;align-self:center}
+.vc .lk .pl svg{width:24px;height:24px;fill:#3a1230;margin-left:4px}
+.vc .lk span{font-weight:700;font-size:13px}
+.vc .lk h4{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.vc .bd{padding:12px 14px 14px;display:grid;gap:6px}
+.vc h4{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.vc .by{font-size:14px;color:var(--mute)}
+.vc .ds{font-size:14px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.vc .rw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vc .rw button{min-height:36px;font-size:13px;padding:0 10px;border-width:1px}
+.vc .rf{border-color:var(--red);color:var(--red)}
+.wempty{color:var(--mute);padding:24px;text-align:center;background:var(--card);border-radius:16px;border:1px dashed var(--line)}
+</style>
+<section class="band" id="social">
+ <div class="wrap">
+  <h2>Social</h2>
+  <p class="note">Reels, music, preaching, testimonies and church laughs. Tap one to watch it.</p>
+  <details class="wadd" id="wadd" hidden><summary>+ Post something</summary>
+   <form class="wpost" id="wform" novalidate>
+    <h3>Post a video</h3>
+    <div class="wsrc" role="group" aria-label="Video source"><button type="button" data-src="link" aria-pressed="true">Paste a link</button><button type="button" data-src="file" aria-pressed="false">Upload a file</button></div>
+    <label id="wlinkL">Video link<input type="url" id="wlink" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"><span class="hint">YouTube, Instagram, TikTok, Facebook or any https link. It opens in a new tab.</span></label>
+    <label id="wfileL" hidden>Video file<input type="file" id="wfile" accept="video/mp4,video/webm"><span class="hint">MP4 or WebM, up to 32 MB (about 3–5 minutes of phone video). Plays right here.</span></label>
+    <label>What kind of post<select id="wcat"><option>Music</option><option selected>Preaching</option><option>Testimony</option><option>Comedy</option><option>Talk</option></select></label>
+    <label>Title<input type="text" id="wtitle" maxlength="120" placeholder="Walking by faith"></label>
+    <label>Who's in it<input type="text" id="wspk" maxlength="80" placeholder="Artist, pastor or creator"></label>
+    <label>Church or ministry <span class="hint">(optional)</span><input type="text" id="wch" maxlength="80"></label>
+    <label>Scripture <span class="hint">(optional)</span><input type="text" id="wref" maxlength="40" placeholder="Joshua 1:9"></label>
+    <label>What it's about <span class="hint">(optional)</span><textarea id="wdesc" maxlength="600"></textarea></label>
+    <button type="submit" class="go" id="wgo">Post video</button>
+    <div class="wstat" id="wstat" role="status"></div>
+   </form>
+  </details>
+  <div>
+    <div class="wcats" id="wcats" role="group" aria-label="Filter the feed"></div>
+    <div class="wtools"><input type="search" id="wq" placeholder="Search a name, title or scripture" aria-label="Search videos"></div>
+    <div class="wfeed" id="wfeed" aria-live="polite"><div class="wempty">Loading the feed…</div></div>
+  </div>
+ </div>
+</section>
+
+
+<!-- Topics lives last so it never follows a chapter (owner, 2026-12-29) -->
+<section class="band" id="word">
+ <div class="wrap">
+  <h2>Verses by topic</h2>
+  <p class="note">These are plain-talk paraphrases written for understanding.</p>
+  <div class="tools">
+   <input id="q" type="search" placeholder="Search a word or book, like “fear” or “Psalm”" aria-label="Search verses">
+   <label class="toggle kjopt" hidden><input type="checkbox" id="showk"> Show King James too</label>
+  </div>
+  <div class="tools" id="chips" role="group" aria-label="Filter by topic"></div>
+  <div class="verses" id="vlist"></div>
+ </div>
+</section>
+
+<div class="sheet" id="vact" role="dialog" aria-labelledby="vsel" hidden>
+ <div class="shd"><b id="vsel"></b>
+  <div class="sw" role="group" aria-label="Highlight color">
+   <button type="button" data-hl="yellow" style="background:#ffd60a" aria-label="Yellow highlight"></button>
+   <button type="button" data-hl="pink" style="background:#ef8fd8" aria-label="Pink highlight"></button>
+   <button type="button" data-hl="green" style="background:#a8e58c" aria-label="Green highlight"></button>
+   <button type="button" data-hl="blue" style="background:#6cc4f2" aria-label="Blue highlight"></button>
+   <button type="button" data-hl="" class="c0" aria-label="Remove highlight"></button>
+  </div>
+  <button type="button" class="x" data-a="x" aria-label="Close">×</button>
+ </div>
+ <div class="srow">
+  <button type="button" class="tile" data-a="save"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span>Save</span></button>
+  <button type="button" class="tile" data-a="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span>Note</span></button>
+  <button type="button" class="tile" data-a="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V5a1 1 0 0 1 1-1h9"/></svg><span>Copy</span></button>
+  <button type="button" class="tile" data-a="share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4"/><path d="M6 12v7h12v-7"/></svg><span>Share</span></button>
+ </div>
+ <div class="nbox" id="nbox" hidden><label for="ntext">Your note on this verse (only you see it)</label><textarea id="ntext" maxlength="2000"></textarea><div><button type="button" class="go" data-a="nsave">Save note</button><button type="button" data-a="ndel">Delete note</button></div></div>
+ <div class="sstat2" id="vstat" role="status"></div>
+</div>
+<nav class="tabbar" aria-label="Sections">
+ <a href="#home" data-tab="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a>
+ <a href="#read" data-tab="read"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg><span>Read</span></a>
+ <a href="#word" data-tab="word"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><span>Topics</span></a>
+ <a href="#study" data-tab="study"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="m9 12 2 2 4-4"/></svg><span>Study</span></a>
+ <a href="#social" data-tab="social"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10.5 9 4 3-4 3z"/></svg><span>Social</span></a>
+</nav>
+<script>
+{
+/* King James option: off for now (owner, 2026-12-14). Set to true to bring it back. */
+const KJV_ON=false;
+document.querySelectorAll(".kjopt").forEach(e=>{e.hidden=!KJV_ON});
+const V=[
+{r:"John 3:16",t:"Love",s:"God loved the whole world so deep that He gave up His one and only Son. Anybody who rides with Jesus ain't gonna be lost. They got a life that don't ever run out.",k:"For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."},
+{r:"Psalm 23:1",t:"Trust",s:"The Lord got me. He the one looking out for me, so I ain't hurting for nothing.",k:"The LORD is my shepherd; I shall not want."},
+{r:"Psalm 23:4",t:"Struggle",s:"Even when I'm walking through the darkest, most dangerous stretch, I ain't scared, 'cause You right there with me. You protecting me and keeping me in line, and that gives me peace.",k:"Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."},
+{r:"Philippians 4:13",t:"Strength",s:"Whatever I'm up against, I can handle it, 'cause Christ is the one keeping me strong.",k:"I can do all things through Christ which strengtheneth me."},
+{r:"Jeremiah 29:11",t:"Hope",s:"God said: I know what I got planned for you. It's peace, not pain. I'm bringing you to a future worth waiting on.",k:"For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end."},
+{r:"Romans 8:28",t:"Hope",s:"Real talk, we know God takes everything, the good and the messed up, and works it out for good for the ones who love Him and answered His call.",k:"And we know that all things work together for good to them that love God, to them who are the called according to his purpose."},
+{r:"Proverbs 3:5–6",t:"Trust",s:"Trust God with your whole heart. Don't just go off what you think you know. Put Him first in everything you do, and He'll straighten out your path.",k:"Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths."},
+{r:"Matthew 11:28",t:"Struggle",s:"Jesus said: Y'all who are tired and carrying way too much, pull up on Me. I'll give you rest.",k:"Come unto me, all ye that labour and are heavy laden, and I will give you rest."},
+{r:"Isaiah 41:10",t:"Strength",s:"Don't be scared, I'm right here. Don't stress, I'm your God. I'ma make you strong, I'ma help you, and I got you held up with My own right hand.",k:"Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."},
+{r:"Joshua 1:9",t:"Strength",s:"Didn't I tell you? Stand tall and be brave. Don't be shook and don't lose heart, 'cause the Lord your God is with you everywhere you go.",k:"Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."},
+{r:"Psalm 46:1",t:"Trust",s:"God is our safe spot and our strength. When trouble hits, He already there.",k:"God is our refuge and strength, a very present help in trouble."},
+{r:"Romans 3:23",t:"Forgiveness",s:"Ain't nobody perfect. Every one of us done messed up and fell short of what God made us for.",k:"For all have sinned, and come short of the glory of God;"},
+{r:"1 John 1:9",t:"Forgiveness",s:"If we keep it a hundred with God about what we did wrong, He's solid and fair. He'll forgive us and wash us clean.",k:"If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all unrighteousness."},
+{r:"Luke 15:20",t:"Forgiveness",s:"So the son got up and headed home. But while he was still way down the block, his father saw him, felt for him, ran out, grabbed him up in a hug, and kissed him.",k:"And he arose, and came to his father. But when he was yet a great way off, his father saw him, and had compassion, and ran, and fell on his neck, and kissed him."},
+{r:"Matthew 5:44",t:"Love",s:"Jesus said: Love the ones who beef with you. Speak good over people who talk bad about you. Do right by the ones who hate you, and pray for the people who do you dirty.",k:"But I say unto you, Love your enemies, bless them that curse you, do good to them that hate you, and pray for them which despitefully use you, and persecute you;"},
+{r:"1 Corinthians 13:4",t:"Love",s:"Real love is patient and kind. It don't get jealous, it don't brag, and it don't walk around with its chest out.",k:"Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is not puffed up,"},
+{r:"Proverbs 18:24",t:"Loyalty",s:"If you want friends, you gotta be a friend. And there's a friend who rides harder for you than your own brother.",k:"A man that hath friends must shew himself friendly: and there is a friend that sticketh closer than a brother."},
+{r:"Galatians 6:9",t:"Hope",s:"Don't get tired of doing right. When the time comes, you gon' see it pay off, as long as you don't quit.",k:"And let us not be weary in well doing: for in due season we shall reap, if we faint not."},
+{r:"James 1:19",t:"Wisdom",s:"Listen up, fam: be quick to hear people out, slow to pop off with your mouth, and slow to get heated.",k:"Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath:"},
+{r:"Micah 6:8",t:"Wisdom",s:"God already showed you what's good. All He asking is this: do what's right, love showing mercy, and walk humble with your God.",k:"He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?"},
+{r:"Proverbs 27:17",t:"Loyalty",s:"Same way iron sharpens iron, real ones sharpen each other.",k:"Iron sharpeneth iron; so a man sharpeneth the countenance of his friend."}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* verse of the day */
+const now=new Date(),doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5),vd=V[doy%V.length];
+$("vq").textContent=vd.s;$("vr").textContent=vd.r;$("vk").textContent="KJV: "+vd.k;
+
+/* the word */
+const topics=["All",...new Set(V.map(v=>v.t))];let topic="All";
+const drawChips=()=>{$("chips").innerHTML=topics.map(t=>`<button type="button" class="chip" aria-pressed="${t===topic}" data-t="${t}">${t}</button>`).join("")};
+const drawVerses=()=>{const q=$("q").value.trim().toLowerCase(),sk=$("showk").checked;
+ const list=V.filter(v=>(topic==="All"||v.t===topic)&&(!q||(v.r+" "+v.s+" "+(KJV_ON?v.k+" ":"")+v.t).toLowerCase().includes(q)));
+ $("vlist").innerHTML=list.length?list.map(v=>`<article class="v"><div class="top"><h3>${v.r}</h3><span class="tag">${v.t}</span></div><div class="st">${v.s}</div>${sk?`<div class="kj">${v.k}</div>`:""}<div class="act"><button type="button" data-copy="${v.r}">Copy</button></div></article>`).join(""):`<p class="empty">Nothing matched that. Try another word or pick “All”.</p>`};
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;topic=b.dataset.t;drawChips();drawVerses()});
+$("q").addEventListener("input",drawVerses);$("showk").addEventListener("change",()=>{ls.set("wob_k",$("showk").checked);drawVerses()});
+const syncK=()=>{$("vk").hidden=!$("showk").checked};
+$("showk").checked=KJV_ON&&ls.get("wob_k")===true;syncK();$("showk").addEventListener("change",syncK);
+drawChips();drawVerses();
+const find=r=>V.find(v=>v.r===r);
+$("vlist").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.study){const v=find(b.dataset.study);clearForm();F.f_ref.value=v.r;F.f_text.value=KJV_ON?v.k:v.s;location.hash="study";F.f_ctx.focus()}
+ if(b.dataset.copy){const v=find(b.dataset.copy);try{await navigator.clipboard.writeText(`${v.r}\n${v.s}`+(KJV_ON?`\n\nKJV: ${v.k}`:""));b.textContent="Copied"}catch(err){b.textContent="Copy blocked"}setTimeout(()=>b.textContent="Copy",1500)}
+});
+
+/* the study */
+const keys=["f_ref","f_date","f_text","f_ctx","f_obs","f_words","f_mean","f_xref","f_app","f_step","f_pray","f_q"];
+const F={};keys.forEach(k=>F[k]=$(k));
+let editing=null,studies=[],sdb=null,uid=null;
+const readForm=()=>{const o={};keys.forEach(k=>o[k]=F[k].value);return o};
+const fillForm=o=>keys.forEach(k=>F[k].value=o[k]||"");
+function clearForm(){editing=null;fillForm({f_date:today()});ls.set("wob_draft",null)}
+const draft=ls.get("wob_draft");draft?fillForm(draft):F.f_date.value=today();
+$("sform").addEventListener("input",()=>ls.set("wob_draft",readForm()));
+const sstat=m=>{$("sstat").textContent=m;clearTimeout(sstat.t);sstat.t=setTimeout(()=>$("sstat").textContent="",3000)};
+const asText=o=>[["Passage",o.f_ref+" ("+o.f_date+")"],["Scripture",o.f_text],["Backstory",o.f_ctx],["What it say",o.f_obs],["Key words",o.f_words],["What it mean",o.f_mean],["Cross references",o.f_xref],["How it hit me",o.f_app],["My one move",o.f_step],["Prayer",o.f_pray],["Questions",o.f_q]].filter(r=>r[1]&&r[1].trim()).map(r=>r[0].toUpperCase()+"\n"+r[1]).join("\n\n");
+const drawSaved=()=>{const ul=$("slist");ul.textContent="";
+ if(!studies.length){const li=document.createElement("li");li.textContent="No studies saved yet. Your first one will show up here.";ul.append(li);return}
+ studies.slice().sort((a,b)=>(b.saved||0)-(a.saved||0)).forEach(s=>{const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
+  b.textContent=s.f_ref||"Untitled study";sp.textContent=s.f_date||"";d.append(b,sp);
+  const o=document.createElement("button");o.type="button";o.textContent="Open";o.onclick=()=>{editing=s.id;fillForm(s);location.hash="study";sstat("Opened "+(s.f_ref||"study"))};
+  const x=document.createElement("button");x.type="button";x.textContent="Delete";x.onclick=()=>delStudy(s.id);
+  const g=document.createElement("div");g.style.cssText="display:flex;gap:6px";g.append(o,x);li.append(d,g);ul.append(li)})};
+async function delStudy(id){if(sdb){try{await sdb.doc(id).delete()}catch(e){sstat("Couldn't delete right now.")}}else{studies=studies.filter(s=>s.id!==id);ls.set("wob_studies",studies);drawSaved()}if(editing===id)editing=null}
+$("sform").addEventListener("submit",async e=>{e.preventDefault();const o=readForm();if(!o.f_ref.trim()){sstat("Add a passage first.");F.f_ref.focus();return}
+ const id=editing||("s"+Date.now().toString(36));editing=id;const rec={...o,id,saved:Date.now()};
+ if(sdb){try{await sdb.doc(id).set(rec);sstat("Saved.")}catch(err){sstat("Couldn't save right now. Try again.")}}
+ else{studies=studies.filter(s=>s.id!==id).concat(rec);ls.set("wob_studies",studies);drawSaved();sstat("Saved on this device.")}});
+$("copyS").onclick=async()=>{try{await navigator.clipboard.writeText(asText(readForm()));sstat("Copied.")}catch(e){sstat("Copy was blocked by the browser.")}};
+$("clearS").onclick=()=>{clearForm();sstat("Fresh page.")};
+studies=ls.get("wob_studies")||[];drawSaved();
+
+/* group chat removed for now (owner, 2026-12-30); the earlier version has it */
+let usr=null,isAdmin=false;
+const fmt=ts=>{const d=new Date(ts),t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:"short",day:"numeric"})+" "+t};
+
+/* the pulpit: shared video feed */
+let vdb=null,AS=null,vids=[],wsrc="link";
+const wstat=t=>{$("wstat").textContent=t};
+const plat=u=>{try{const h=new URL(u).hostname.replace(/^www\.|^m\./,"");if(/youtu\.?be/.test(h))return"YouTube";if(h.includes("vimeo"))return"Vimeo";if(h.includes("facebook")||h==="fb.watch")return"Facebook";if(h.includes("tiktok"))return"TikTok";if(h.includes("instagram"))return"Instagram";return h}catch(e){return"link"}};
+document.querySelector(".wsrc").addEventListener("click",e=>{const b=e.target.closest("[data-src]");if(!b)return;wsrc=b.dataset.src;
+ document.querySelectorAll(".wsrc button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));$("wlinkL").hidden=wsrc!=="link";$("wfileL").hidden=wsrc!=="file";wstat("")});
+function refGo(ref){const m=/^(.+?)\s+(\d+)(?::\d+)?/.exec(ref||"");if(!m)return null;const bk=BOOKS.find(x=>x[0].toLowerCase()===m[1].trim().toLowerCase().replace(/^psalm$/,"psalms"));return bk&&+m[2]>=1&&+m[2]<=bk[1]?[bk[0],+m[2]]:null}
+const WC=["All","Reels","Music","Preaching","Testimony","Comedy","Talk"];let wcat="All";
+const catOf=v=>WC.indexOf(v.cat)>1?v.cat:"Preaching",isReel=v=>v.kind==="file"||/\/shorts\/|\/reels?\/|tiktok\.com/i.test(v.url||"");
+const drawCats=()=>{$("wcats").innerHTML=WC.map(c=>`<button type="button" class="chip" aria-pressed="${c===wcat}" data-wc="${c}">${c}</button>`).join("")};drawCats();
+$("wcats").addEventListener("click",e=>{const b=e.target.closest("[data-wc]");if(!b)return;wcat=b.dataset.wc;drawCats();drawVids()});
+async function drawVids(){const box=$("wfeed"),q=$("wq").value.trim().toLowerCase(),run=drawVids.n=(drawVids.n||0)+1;
+ const list=vids.filter(v=>(wcat==="All"||(wcat==="Reels"?isReel(v):catOf(v)===wcat))&&(!q||[v.title,v.speaker,v.church,v.ref,v.desc].join(" ").toLowerCase().includes(q)));
+ box.textContent="";
+ if(!vids.length||!list.length){const d=document.createElement("div");d.className="wempty";d.textContent=vids.length?"Nothing here yet for that. Try “All” or another search.":(vdb?"Nothing posted yet. Check back soon.":"The feed shows when you view this app signed in to Claude.");box.append(d);return}
+ const ids=[...new Set(list.map(v=>v.uid).filter(Boolean))];let ps={};try{ps=ids.length&&usr?await usr.profiles(ids):{}}catch(e){}
+ if(run!==drawVids.n)return;
+ list.forEach(v=>{const c=document.createElement("article");c.className="vc";
+  if(v.kind==="file"&&v.asset){const vd=document.createElement("video");vd.controls=true;vd.preload="metadata";vd.playsInline=true;vd.src="/_blob/"+encodeURIComponent(v.asset);c.append(vd)}
+  else if(v.kind==="link"&&/^https:\/\//i.test(v.url||"")){const a=document.createElement("a");a.className="lk";a.href=v.url;a.target="_blank";a.rel="noopener noreferrer";
+   a.dataset.c=catOf(v);a.innerHTML=`<span></span><div class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></div><div><h4></h4><span></span></div>`;
+   const sp=a.querySelectorAll("span");sp[0].textContent=catOf(v)+(isReel(v)?" · Reel":"");a.querySelector("h4").textContent=v.title||"Untitled";sp[1].textContent=plat(v.url)+" ↗";c.append(a)}
+  const bd=document.createElement("div");bd.className="bd";const h=document.createElement("h4");h.textContent=v.title||"Untitled";if(v.kind==="file")bd.append(h);
+  const by=document.createElement("div");by.className="by";const poster=v.uid===uid?"you":((ps[v.uid]&&ps[v.uid].name)||"someone");
+  const who=[v.speaker,v.church].filter(Boolean).join(" · ");by.textContent=v.pick?who:who+(who?" — ":"")+"posted by "+poster+", "+fmt(v.ts||0);bd.append(by);
+  if(v.desc){const d=document.createElement("div");d.className="ds";d.textContent=v.desc;bd.append(d)}
+  const rw=document.createElement("div");rw.className="rw";
+  if(v.ref){const rb2=document.createElement("button");rb2.type="button";rb2.className="rf";rb2.textContent=v.ref;const g=refGo(v.ref);
+   if(g){rb2.title="Open in Read";rb2.onclick=()=>{go(g[0],g[1]);location.hash="read"}}else rb2.disabled=true;rw.append(rb2)}
+  if(v.uid===uid||isAdmin){const x=document.createElement("button");x.type="button";x.textContent="Delete";
+   x.onclick=async()=>{if(x.dataset.sure!=="1"){x.dataset.sure="1";x.textContent="Tap again to delete";setTimeout(()=>{x.dataset.sure="";x.textContent="Delete"},4000);return}
+    try{await vdb.doc(v.id).delete();if(v.kind==="file"&&v.asset&&AS){try{await AS.delete(v.asset)}catch(e){}}}catch(e){x.textContent="Couldn't delete"}};rw.append(x)}
+  bd.append(rw);c.append(bd);box.append(c)})}
+$("wq").addEventListener("input",()=>drawVids());
+$("wform").addEventListener("submit",async e=>{e.preventDefault();
+ if(!vdb){wstat("Sign in to Claude to post videos.");return}
+ const title=$("wtitle").value.trim(),row={uid,cat:$("wcat").value,title:title.slice(0,120),speaker:$("wspk").value.trim().slice(0,80),church:$("wch").value.trim().slice(0,80),ref:$("wref").value.trim().slice(0,40),desc:$("wdesc").value.trim().slice(0,600),ts:Date.now()};
+ if(!title){wstat("Give the video a title.");$("wtitle").focus();return}
+ if(wsrc==="link"){const u=$("wlink").value.trim();if(!/^https:\/\/[^\s]+\.[^\s]+/i.test(u)){wstat("Paste a full link that starts with https://");$("wlink").focus();return}row.kind="link";row.url=u.slice(0,500)}
+ else{const f=$("wfile").files[0];if(!f){wstat("Pick a video file first.");return}
+  if(!/^video\/(mp4|webm)$/.test(f.type)){wstat("Use an MP4 or WebM video.");return}
+  if(f.size>32*1024*1024){wstat("That file is "+(f.size/1048576).toFixed(0)+" MB. The limit is 32 MB, so post a YouTube or Vimeo link for longer messages.");return}
+  if(!AS){wstat("Uploading isn't available for you here. Paste a link instead, or ask whoever shared this app for posting access.");return}
+  $("wgo").disabled=true;wstat("Uploading "+(f.size/1048576).toFixed(1)+" MB… keep this page open.");
+  try{const r=await AS.upload(f);row.kind="file";row.asset=r.id;row.ctype=r.contentType||f.type;row.size=r.sizeBytes||f.size}
+  catch(err){$("wgo").disabled=false;wstat("The upload didn't go through. Try again, or post a link instead.");return}}
+ $("wgo").disabled=true;
+ try{await vdb.doc("v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(row);$("wform").reset();wsrc="link";document.querySelectorAll(".wsrc button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.src==="link")));$("wlinkL").hidden=false;$("wfileL").hidden=true;wstat("Posted. It's at the top of the feed.")}
+ catch(err){wstat("Your video didn't post. You may need permission to post here — ask whoever shared this app.")}
+ $("wgo").disabled=false});
+
+/* the reader */
+const BOOKS=[["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],["Obadiah",1],["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],["Zephaniah",3],["Haggai",2],["Zechariah",14],["Malachi",4],["Matthew",28],["Mark",16],["Luke",24],["John",21],["Acts",28],["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],["Ephesians",6],["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],["1 Timothy",6],["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],["Jude",1],["Revelation",22]];
+const TOTAL=1189,key=(b,c)=>b+" "+c;
+let ST={},KJ=null,kjP=null,stReady=false,rb="Genesis",rc=1,kjOnly=false,sel=null;
+const pos=ls.get("wob_pos");if(pos&&BOOKS.find(x=>x[0]===pos.b)){rb=pos.b;rc=pos.c}
+$("rk").checked=KJV_ON&&ls.get("wob_k")===true;
+$("rb").innerHTML=BOOKS.map(([b])=>`<option>${esc(b)}</option>`).join("");
+const fillCh=()=>{const n=BOOKS.find(x=>x[0]===rb)[1];$("rc").innerHTML=Array.from({length:n},(_,i)=>`<option value="${i+1}">Chapter ${i+1}</option>`).join("")};
+function loadKJ(){if(kjP)return kjP;kjP=(async()=>{const r=await fetch("kjv.json");if(!r.ok)throw new Error("load");let txt="";
+ if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let got=0;for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;txt+=dec.decode(value,{stream:true});const s=$("kjl");if(s)s.textContent="Loading King James… "+Math.round(got/1024)+" KB"}txt+=dec.decode()}else txt=await r.text();
+ const m={};JSON.parse(txt).forEach(x=>m[key(x.b,x.c)]=x.v);KJ=m;return m})();kjP.catch(()=>{kjP=null});return kjP}
+const doneList=()=>{const by={};Object.values(ST).forEach(x=>(by[x.b]=by[x.b]||[]).push(x.c));return Object.entries(by).map(([b,cs])=>{cs.sort((a,c)=>a-c);const runs=[];cs.forEach(c=>{const l=runs[runs.length-1];l&&l[1]===c-1?l[1]=c:runs.push([c,c])});return b+" "+runs.map(([a,z])=>a===z?a:a+"–"+z).join(", ")}).join("; ")};
+function go(b,c){rb=b;rc=c;kjOnly=false;closeSel();ls.set("wob_pos",{b,c});drawRead()}
+function step(d){let i=BOOKS.findIndex(x=>x[0]===rb),c=rc+d;if(c<1){if(i===0)return;i--;c=BOOKS[i][1]}else if(c>BOOKS[i][1]){if(i===BOOKS.length-1)return;i++;c=1}go(BOOKS[i][0],c);$("read").scrollIntoView({block:"start"})}
+function drawRead(){
+ $("rb").value=rb;fillCh();$("rc").value=String(rc);
+ const n=Object.keys(ST).length;$("pm").style.width=Math.max(n/TOTAL*100,n?.6:0)+"%";$("pt").textContent=`${n} of ${TOTAL} chapters in street talk`;
+ const st=ST[key(rb,rc)],wantK=$("rk").checked||(!st&&kjOnly),pg=$("rpage");
+ let h=`<div class="bk">${esc(rb)}</div><h3>Chapter ${rc}</h3>`;
+ if(!stReady){pg.innerHTML=h+`<p class="sub">Loading…</p>`;return}
+ if(wantK&&!KJ){loadKJ().then(drawRead,()=>{const s=$("kjl");if(s)s.textContent="Couldn't load the King James text. Refresh to try again."})}
+ const kv=KJ&&KJ[key(rb,rc)];
+ if(st){h+=`<p class="sub">${esc(st.title||"")}</p>`;
+  h+=st.v.map((t,i)=>vsHTML(i+1,t,wantK&&kv?kv[i]||"":null)).join("");
+  if(wantK&&!kv)h+=`<p class="note" id="kjl">Loading King James…</p>`}
+ else if(kjOnly){h+=`<p class="sub">King James only. The street version of this chapter ain't written yet.</p>`;
+  h+=kv?kv.map((t,i)=>vsHTML(i+1,t,null)).join(""):`<p class="note" id="kjl">Loading King James…</p>`}
+ else if(!KJV_ON)h+=`<div class="soon"><p><strong>This chapter didn't load.</strong></p><p>Refresh the page to try again.</p></div>`;
+ else h+=`<div class="soon"><p><strong>This chapter ain't written yet.</strong></p><p>Done so far: ${esc(doneList()||"none yet")}. More coming, chapter by chapter.</p><button type="button" class="go" id="kjnow">Read it in King James for now</button></div>`;
+ h+=`<div class="pager"><button type="button" id="prv">← Back</button><button type="button" id="nxt">Next →</button></div>`;
+ pg.innerHTML=h;
+ const k=$("kjnow");if(k)k.onclick=()=>{kjOnly=true;drawRead()};$("prv").onclick=()=>step(-1);$("nxt").onclick=()=>step(1)}
+const mk=(b,c,n)=>`${b} ${c}:${n}`,mid=k=>k.replace(/[^A-Za-z0-9]+/g,"_");
+let marks=ls.get("wob_marks")||{},mdb=null;
+const IC_SAVE=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>`,IC_NOTE=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>`;
+function vsHTML(n,t,k){const m=marks[mk(rb,rc,n)]||{};
+ return `<button type="button" class="vs${m.hl?" hl-"+esc(m.hl):""}" data-n="${n}" aria-pressed="${sel===n}"><sup>${n}</sup>${esc(t)}${m.saved?`<span class="mk" title="Saved">${IC_SAVE}</span>`:""}${m.note?`<span class="mk" title="Has a note">${IC_NOTE}</span>`:""}${k!==null?`<span class="k">${esc(k)}</span>`:""}${m.note?`<span class="vn">${esc(m.note)}</span>`:""}</button>`}
+const vstat=t=>{$("vstat").textContent=t;clearTimeout(vstat.t);vstat.t=setTimeout(()=>$("vstat").textContent="",2500)};
+async function putMark(b,c,n,patch){const k=mk(b,c,n),m={...(marks[k]||{}),...patch,k,b,c,n,ts:Date.now()};
+ const empty=!m.hl&&!m.saved&&!(m.note&&m.note.trim());if(empty)delete marks[k];else marks[k]=m;
+ drawRead();drawMarks();syncSheet();
+ if(mdb){try{empty?await mdb.doc(mid(k)).delete():await mdb.doc(mid(k)).set(m)}catch(e){vstat("Couldn't save that right now. Try again.")}}else ls.set("wob_marks",marks)}
+function drawMarks(){const ul=$("mlist");ul.textContent="";const list=Object.values(marks).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,60);
+ if(!list.length){const li=document.createElement("li");li.textContent="Tap any verse in Read to highlight it, save it, or add a note.";ul.append(li);return}
+ list.forEach(m=>{const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
+  b.textContent=m.k;sp.textContent=[m.saved&&"Saved",m.hl&&(m.hl[0].toUpperCase()+m.hl.slice(1)+" highlight"),m.note&&("Note: "+m.note.slice(0,60)+(m.note.length>60?"…":""))].filter(Boolean).join(" · ");d.append(b,sp);
+  const o=document.createElement("button");o.type="button";o.textContent="Open";o.onclick=()=>{go(m.b,m.c);location.hash="read";setTimeout(()=>openSel(m.n),60)};
+  li.append(d,o);ul.append(li)})}
+function syncSheet(){if(!sel)return;const m=marks[mk(rb,rc,sel)]||{};
+ document.querySelectorAll("#vact [data-hl]").forEach(b=>b.setAttribute("aria-pressed",String((m.hl||"")===b.dataset.hl&&!!b.dataset.hl)));
+ const sv=document.querySelector('#vact [data-a=save]');sv.setAttribute("aria-pressed",String(!!m.saved));sv.querySelector("span").textContent=m.saved?"Saved":"Save";
+ const nt=document.querySelector('#vact [data-a=note]');nt.setAttribute("aria-pressed",String(!!m.note))}
+function closeSel(){sel=null;$("vact").hidden=true;$("nbox").hidden=true;document.querySelectorAll(".vs[aria-pressed=true]").forEach(b=>b.setAttribute("aria-pressed","false"))}
+function openSel(n){const b=document.querySelector(`.vs[data-n="${n}"]`);if(!b)return;closeSel();sel=n;b.setAttribute("aria-pressed","true");
+ $("vsel").textContent=`${rb} ${rc}:${n}`;const m=marks[mk(rb,rc,n)]||{};$("ntext").value=m.note||"";$("nbox").hidden=true;$("vact").hidden=false;syncSheet();
+ const r=b.getBoundingClientRect(),sh=$("vact").getBoundingClientRect();if(r.bottom>sh.top-10||r.top<70)b.scrollIntoView({block:"center",behavior:"smooth"})}
+const verseOf=n=>{const st=ST[key(rb,rc)],kv=KJ&&KJ[key(rb,rc)];return {ref:`${rb} ${rc}:${n}`,s:st?st.v[n-1]:"",k:kv?kv[n-1]:""}};
+$("rpage").addEventListener("click",e=>{const b=e.target.closest(".vs");if(!b)return;const n=+b.dataset.n;if(sel===n){closeSel();return}openSel(n)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sel)closeSel()});
+$("vact").addEventListener("click",async e=>{if(!sel)return;const h=e.target.closest("[data-hl]");const n=sel;
+ if(h){const cur=(marks[mk(rb,rc,n)]||{}).hl||"";putMark(rb,rc,n,{hl:h.dataset.hl===cur?"":h.dataset.hl});return}
+ const a=e.target.closest("[data-a]");if(!a)return;const v=verseOf(n),txt=[v.ref,v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n");
+ switch(a.dataset.a){
+  case "save":putMark(rb,rc,n,{saved:!(marks[mk(rb,rc,n)]||{}).saved});vstat((marks[mk(rb,rc,n)]||{}).saved?"Saved to My verses (in Study).":"Removed from saved.");break;
+  case "note":$("nbox").hidden=!$("nbox").hidden;if(!$("nbox").hidden)$("ntext").focus();break;
+  case "nsave":putMark(rb,rc,n,{note:$("ntext").value.trim()});vstat($("ntext").value.trim()?"Note saved.":"Note removed.");break;
+  case "ndel":$("ntext").value="";putMark(rb,rc,n,{note:""});$("nbox").hidden=true;vstat("Note deleted.");break;
+  case "copy":try{await navigator.clipboard.writeText(txt);vstat("Copied.")}catch(err){vstat("Copy was blocked by the browser.")}break;
+  case "share":try{if(navigator.share){await navigator.share({title:v.ref,text:txt})}else{await navigator.clipboard.writeText(txt);vstat("Sharing isn't available here, so it's copied instead.")}}catch(err){if(err&&err.name!=="AbortError")vstat("Couldn't share right now.")}break;
+  case "study":clearForm();F.f_ref.value=v.ref;F.f_text.value=[v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n\n");closeSel();location.hash="study";F.f_ctx.focus();break;
+  case "x":closeSel()}});
+drawMarks();
+/* bottom tabs: highlight the section on screen */
+const TABS=["home","read","study","social","word"];
+const setTab=()=>{let cur="home";const y=innerHeight*.35;TABS.forEach(t=>{const el=$(t);if(el&&el.getBoundingClientRect().top<=y)cur=t});document.querySelectorAll(".tabbar a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.tab===cur)))};
+let tq=0;addEventListener("scroll",()=>{if(tq)return;tq=requestAnimationFrame(()=>{tq=0;setTab()})},{passive:true});setTab();
+document.querySelector(".tabbar").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;if(sel)closeSel();if(a.dataset.tab==="home"){e.preventDefault();scrollTo({top:0,behavior:"smooth"});history.replaceState(null,"","#home")}});
+$("rb").addEventListener("change",()=>go($("rb").value,1));$("rc").addEventListener("change",()=>go(rb,+$("rc").value));
+$("rk").addEventListener("change",()=>{$("showk").checked=$("rk").checked;ls.set("wob_k",$("rk").checked);syncK();drawVerses();drawRead()});
+$("showk").addEventListener("change",()=>{$("rk").checked=$("showk").checked;drawRead()});
+drawRead();
+fetch("street.json").then(r=>r.json()).then(a=>{a.forEach(x=>ST[key(x.b,x.c)]=x)}).catch(()=>{}).finally(()=>{stReady=true;drawRead()});
+
+(async()=>{
+ let db=null;try{db=await window.claude?.use("db");usr=await window.claude?.use("user")}catch(e){}
+ if(!db||!usr){drawVids();$("savenote").textContent="Saved on this device only.";return}
+ try{uid=await usr.id();isAdmin=(await usr.canEdit())===true}catch(e){}
+ $("wadd").hidden=!isAdmin;
+ vdb=db.collection("videos");
+ vdb.orderBy("ts","desc").limit(120).onSnapshot(s=>{vids=s.docs.map(d=>({id:d.id,...d.data()}));drawVids()},()=>{$("wfeed").textContent="Couldn't load the videos right now."});
+ window.claude.use("assets").then(a=>{AS=a}).catch(()=>{});
+ if(uid){sdb=db.collection("data/users/"+uid);
+  sdb.onSnapshot(s=>{const local=ls.get("wob_studies")||[];studies=s.docs.map(d=>({...d.data(),id:d.id}));
+   if(local.length&&!s.metadata?.fromCache){local.forEach(l=>{if(!studies.find(x=>x.id===l.id))sdb.doc(l.id).set(l).catch(()=>{})});ls.set("wob_studies",[])}
+   drawSaved()},()=>{});
+  mdb=db.collection("data/users/"+uid+"/lists/marks");
+  mdb.onSnapshot(s=>{const local=ls.get("wob_marks")||{},remote={};s.docs.forEach(d=>{const x=d.data();if(x&&x.k)remote[x.k]={...x}});
+   if(Object.keys(local).length&&!s.metadata?.fromCache){Object.values(local).forEach(l=>{if(!remote[l.k]){remote[l.k]=l;mdb.doc(mid(l.k)).set(l).catch(()=>{})}});ls.set("wob_marks",{})}
+   marks=remote;drawRead();drawMarks();syncSheet()},()=>{});}
+})();
+}
+</script>
+</body>
+</html>
