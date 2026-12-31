@@ -73,6 +73,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <body>
 <style>
 #cover{position:fixed;inset:0;z-index:50;width:100%;height:100%;border:0;border-radius:0;padding:0;background:linear-gradient(#3a2a62,#6b2a5e 28%,#9c2f25 45%,#7d4312 60%,#141014 72%,#0c0a0c);overflow:hidden;cursor:pointer;display:grid;place-items:center}
+#cover[hidden]{display:none}
 #cover .stage{position:relative;display:block;width:min(100vw,76vh);width:min(100vw,76dvh);aspect-ratio:1}
 #cover .cim{display:block;width:100%;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 78%,transparent)}
 @media(min-aspect-ratio:4/5){#cover .cim{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 78%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 16%,#000 78%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}}
@@ -91,14 +92,21 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 /* every page fades in (owner, 2026-12-30) */
 const wobCalm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function wobFade(el,ms=1000){if(!el||wobCalm||!el.animate)return;el.classList.remove("wait");el.getAnimations().forEach(a=>a.cancel());el.animate([{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:ms,easing:"ease-out"})}
-{const c=document.getElementById("cover");let seen=false;try{seen=sessionStorage.getItem("wob_cover")==="1"}catch(e){}
-if(seen||location.hash.length>1)c.remove();
-else{document.documentElement.style.overflow="hidden";c.addEventListener("click",()=>{try{sessionStorage.setItem("wob_cover","1")}catch(e){}document.documentElement.style.overflow="";c.style.pointerEvents="none";wobFade(document.querySelector("#home .wrap"),1400);if(wobCalm||!c.animate)c.remove();else c.animate([{opacity:1},{opacity:0}],{duration:900,easing:"ease-in-out",fill:"forwards"}).onfinish=()=>c.remove()},{once:true})}}
+{const c=document.getElementById("cover"),root=document.documentElement;let seen=false,busy=false;try{seen=sessionStorage.getItem("wob_cover")==="1"}catch(e){}
+const open=()=>{c.hidden=false;root.style.overflow="hidden"};
+const done=()=>{c.hidden=true;busy=false;c.getAnimations().forEach(a=>a.cancel())};
+if(seen||location.hash.length>1)c.hidden=true;else open();
+c.addEventListener("click",()=>{if(busy)return;busy=true;try{sessionStorage.setItem("wob_cover","1")}catch(e){}root.style.overflow="";wobFade(document.querySelector("#home .wrap"),1400);
+ if(wobCalm||!c.animate)done();else c.animate([{opacity:1},{opacity:0}],{duration:900,easing:"ease-in-out",fill:"forwards"}).onfinish=done});
+/* tapping the header goes back to the cover (owner, 2026-12-30) */
+document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)return;const x=document.querySelector('#vact:not([hidden]) [data-a="x"]');if(x)x.click();
+ open();c.focus({preventScroll:true});if(!wobCalm&&c.animate)c.animate([{opacity:0},{opacity:1}],{duration:600,easing:"ease-in-out"});
+ setTimeout(()=>{scrollTo({top:0,behavior:"instant"});history.replaceState(null,"",location.pathname+location.search)},wobCalm?0:600)})}
 </script>
 
 <style>
 .nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff3ec;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px max(5vw,16px)}
-.nav b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:var(--gold);margin-right:auto}
+.nav .brand{font-family:Anton,sans-serif;font-weight:400;font-size:22px;line-height:1.5;color:var(--gold);margin:-6px auto -6px 0;padding:0;border:0;border-radius:6px;background:transparent}
 .nav a{color:#fff3ec;text-decoration:none;font-weight:700;padding:10px 4px}
 .nav a:hover{color:var(--gold)}
 .hero{background:var(--deep);color:#fff3ec;position:relative;overflow:hidden;padding-bottom:0}
@@ -116,7 +124,7 @@ else{document.documentElement.style.overflow="hidden";c.addEventListener("click"
 .hero button{border-color:#fff3ec;color:#fff3ec}.hero button.go{color:#3a1230;border-color:var(--gold)}
 @media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.hbtns{margin-bottom:0}}
 </style>
-<nav class="nav"><b>Word on the Block</b><a href="#read">Read</a><a href="#word">Topics</a><a href="#study">Study</a><a href="#social">Social</a></nav>
+<nav class="nav"><button type="button" class="brand" id="brand" aria-label="Word on the Block. Back to the beginning">Word on the Block</button><a href="#read">Read</a><a href="#word">Topics</a><a href="#study">Study</a><a href="#social">Social</a></nav>
 <header class="hero band" id="home">
  <div class="wrap hgrid">
   <div>
