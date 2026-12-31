@@ -289,6 +289,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .wtools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .wtools input{flex:1 1 220px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px}
 .wfeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,20vw,220px),1fr));gap:12px}
+@media(max-width:640px){.wfeed{grid-template-columns:1fr}}
 .vc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .vc video{width:100%;aspect-ratio:9/14;background:#000;display:block}
 .vc iframe{width:100%;aspect-ratio:9/14;border:0;background:#000;display:block}
