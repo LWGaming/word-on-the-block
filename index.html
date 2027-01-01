@@ -454,9 +454,17 @@ const refErr=m=>{$("referr").textContent=m;$("referr").hidden=!m;m?F.f_ref.setAt
 const fillForm=o=>{page++;refErr("");keys.forEach(k=>F[k].value=o[k]||"")};
 function clearForm(){editing=null;fillForm({f_date:today()});ls.set("wob_draft",null);markClean()}
 /* true when the open study has writing in it that isn't saved yet */
-let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date","f_text"].includes(k)&&F[k].value.trim());
-const draft=ls.get("wob_draft");draft?fillForm(draft):F.f_date.value=today();
-$("sform").addEventListener("input",e=>{ls.set("wob_draft",readForm());if(e.target===F.f_ref)refErr("");if($("sstat").dataset.k==="ok")sstat("");if(undoFor==="form")hideUndo()});
+let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},
+ /* anything on the page that would be lost if another study replaced it */
+ unsaved=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>k!=="f_date"&&F[k].value.trim()),
+ /* the draft remembers which saved study it belongs to, so a reload doesn't turn the next save into a copy */
+ keepDraft=()=>ls.set("wob_draft",{...readForm(),_id:editing,_clean:clean}),
+ studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date","f_text"].includes(k)&&F[k].value.trim());
+const draft=ls.get("wob_draft");if(draft){fillForm(draft);editing=draft._id||null;clean=draft._clean||""}else F.f_date.value=today();
+/* drafts from before the id was kept: if one matches a saved study word for word, it is that study */
+let oldDraft=!!draft&&!("_id" in draft);
+const adopt=()=>{if(!oldDraft||editing)return;const now=JSON.stringify(readForm()),m=studies.find(x=>JSON.stringify(Object.fromEntries(keys.map(k=>[k,x[k]||""])))===now);if(m&&F.f_ref.value.trim()){oldDraft=false;editing=m.id;markClean();keepDraft()}};
+$("sform").addEventListener("input",e=>{keepDraft();if(e.target===F.f_ref)refErr("");if($("sstat").dataset.k==="ok")sstat("");if(undoFor==="form")hideUndo()});
 /* save status. "ok" stays until the next edit, "err" and "busy" stay until the next try, anything else fades */
 const sstat=(m,k="")=>{const el=$("sstat");el.textContent=m;el.dataset.k=k;el.classList.toggle("err",k==="err");clearTimeout(sstat.t);if(!k)sstat.t=setTimeout(()=>el.textContent="",3000)};
 /* ask first. Built in the page because Claude blocks the browser's own confirm box */
@@ -470,7 +478,7 @@ const drawSaved=()=>{const ul=$("slist");ul.textContent="";
  if(!studies.length){const li=document.createElement("li");li.textContent="No studies saved yet. Your first one will show up here.";ul.append(li);return}
  studies.slice().sort((a,b)=>(b.saved||0)-(a.saved||0)).forEach(s=>{const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
   b.textContent=s.f_ref||"Untitled study";sp.textContent=s.f_date||"";d.append(b,sp);
-  const o=document.createElement("button");o.type="button";o.textContent="Open";o.onclick=()=>{editing=s.id;fillForm(s);markClean();location.hash="study";sstat("Opened "+(s.f_ref||"study"))};
+  const o=document.createElement("button");o.type="button";o.textContent="Open";o.onclick=()=>openStudy(s);
   const x=document.createElement("button");x.type="button";x.textContent="Delete";x.onclick=()=>delStudy(s.id);
   const g=document.createElement("div");g.style.cssText="display:flex;gap:6px";g.append(o,x);li.append(d,g);ul.append(li)})};
 /* this device's list, read fresh so another open tab's studies don't get wiped */
@@ -480,12 +488,16 @@ async function delStudy(id){const rec=studies.find(s=>s.id===id);if(!rec)return;
  if(!await ask("Delete "+name+"?","This takes the study and everything you wrote in it off your list.","Delete study"))return;
  let ok=true;if(sdb){try{await sdb.doc(id).delete()}catch(e){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id));
  if(!ok){offerUndo("Couldn't delete "+name+". It's still in My studies.","msg");return}
- const was=editing===id,pg=page;if(was)editing=null;
+ const was=editing===id,pg=page;if(was){editing=null;clean="";keepDraft()}
  offerUndo("Deleted "+name+".","delete",async()=>{
   if(sdb){try{await sdb.doc(id).set(rec)}catch(e){return false}}else if(!keepLocal(localList().filter(s=>s.id!==id).concat(rec)))return false;
-  if(was&&page===pg&&!editing)editing=id;return true});
+  if(was&&page===pg&&!editing){editing=id;clean=JSON.stringify(Object.fromEntries(keys.map(k=>[k,rec[k]||""])));keepDraft()}return true});
  $("undob").focus({preventScroll:true})}
 let saving=false;
+async function openStudy(s){if(saving)return;const name=s.f_ref||"Untitled study",lose=unsaved(),o=readForm(),id=editing,was=clean;
+ if(lose&&!await ask("Open "+name+"?","What you wrote on this page isn't saved yet, and opening this study replaces it. To save it first, tap Keep it, then Save study.","Open anyway"))return;
+ oldDraft=false;hideUndo();editing=s.id;fillForm(s);markClean();keepDraft();history.replaceState(null,"","#study");$("study").scrollIntoView();sstat("Opened "+name);
+ if(lose)offerUndo("Opened "+name+".","form",()=>{fillForm(o);editing=id;clean=was;keepDraft();sstat("");return true})}
 async function saveStudy(){if(saving)return false;saving=true;const btn=$("sform").querySelector("[type=submit]");btn.disabled=true;
  const o=readForm(),snap=JSON.stringify(o),pg=page;if(!o.f_ref.trim())o.f_ref="Untitled study";
  const id=editing||("s"+Date.now().toString(36));editing=id;const rec={...o,id,saved:Date.now()};
@@ -494,15 +506,15 @@ async function saveStudy(){if(saving)return false;saving=true;const btn=$("sform
  if(cloud){try{await sdb.doc(id).set(rec)}catch(err){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id).concat(rec));
  clearTimeout(slow);saving=false;btn.disabled=false;
  if(!ok){sstat(cloud?"Save failed. Your writing is still on this page. Check your connection, then tap Save study again.":"Save failed. This browser isn't letting the app store anything. Your writing is still on this page, so copy it somewhere safe before you close it. Private browsing or full storage can cause this.","err");return false}
- if(page===pg){clean=snap;const more=JSON.stringify(readForm())!==snap;sstat(more?"Saved. What you typed since then isn't saved yet.":cloud?"Saved.":"Saved on this device.","ok")}else sstat("");
+ if(page===pg){clean=snap;keepDraft();const more=JSON.stringify(readForm())!==snap;sstat(more?"Saved. What you typed since then isn't saved yet.":cloud?"Saved.":"Saved on this device.","ok")}else sstat("");
  return true}
 $("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){sstat("");refErr("Add a passage first.");F.f_ref.focus({preventScroll:true});F.f_ref.scrollIntoView({block:"center",behavior:wobCalm?"auto":"smooth"});return}saveStudy()});
 $("clearS").onclick=async()=>{if(saving)return;const o=readForm();
  if(!keys.some(k=>k!=="f_date"&&o[k].trim())){clearForm();sstat("Fresh page.");return}
  if(!await ask("Start fresh?","This clears everything on this page. Studies you already saved stay in My studies.","Clear page"))return;
  const id=editing,was=clean;clearForm();sstat("");
- offerUndo("Page cleared.","form",()=>{fillForm(o);editing=id;clean=was;ls.set("wob_draft",o);return true})};
-studies=ls.get("wob_studies")||[];drawSaved();
+ offerUndo("Page cleared.","form",()=>{fillForm(o);editing=id;clean=was;keepDraft();return true})};
+studies=ls.get("wob_studies")||[];drawSaved();adopt();
 
 /* group chat removed for now (owner, 2026-12-30); the earlier version has it */
 let usr=null,isAdmin=false;
@@ -655,7 +667,7 @@ $("vact").addEventListener("click",async e=>{if(!sel)return;const s=sel,h=e.targ
   case "ndel":$("ntext").value="";putMark(s,{note:""});vstat("Note deleted.");break;
   case "chapter":fullChapter(s);break;
   case "study":{const kept=studyDirty();if(kept&&!await saveStudy()){vstat("Couldn't save the study you had open, so it's still there.");break}
-   clearForm();F.f_ref.value=v.ref;F.f_text.value=[v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n\n");F.f_obs.value=note;markClean();ls.set("wob_draft",readForm());closeSel();location.hash="study";sstat(kept?"Your last study is saved. This is a new one.":"");break}
+   clearForm();F.f_ref.value=v.ref;F.f_text.value=[v.s,v.k&&"KJV: "+v.k].filter(Boolean).join("\n\n");F.f_obs.value=note;markClean();keepDraft();closeSel();location.hash="study";sstat(kept?"Your last study is saved. This is a new one.":"");break}
   case "x":closeSel()}});
 drawMarks();
 
@@ -775,8 +787,9 @@ fetch("street.json").then(r=>r.json()).then(a=>{a.forEach(x=>ST[key(x.b,x.c)]=x)
  window.claude.use("assets").then(a=>{AS=a}).catch(()=>{});
  if(uid){sdb=db.collection("data/users/"+uid);
   sdb.onSnapshot(s=>{const local=ls.get("wob_studies")||[];studies=s.docs.map(d=>({...d.data(),id:d.id}));
-   if(local.length&&!s.metadata?.fromCache){local.forEach(l=>{if(!studies.find(x=>x.id===l.id))sdb.doc(l.id).set(l).catch(()=>{})});ls.set("wob_studies",[])}
-   drawSaved()},()=>{});
+   if(local.length&&!s.metadata?.fromCache){/* newest copy wins, and this device's copy stays until the upload lands */
+    Promise.all(local.map(l=>{const x=studies.find(x=>x.id===l.id);if(!x||(l.saved||0)>(x.saved||0))return sdb.doc(l.id).set(l)})).then(()=>ls.set("wob_studies",[]),()=>{})}
+   drawSaved();adopt()},()=>{});
   mdb=db.collection("data/users/"+uid+"/lists/marks");
   mdb.onSnapshot(s=>{const local=ls.get("wob_marks")||{},remote={};s.docs.forEach(d=>{const x=d.data();if(x&&x.k)remote[x.k]={...x}});
    if(Object.keys(local).length&&!s.metadata?.fromCache){Object.values(local).forEach(l=>{if(!remote[l.k]){remote[l.k]=l;mdb.doc(mid(l.k)).set(l).catch(()=>{})}});ls.set("wob_marks",{})}
