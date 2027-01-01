@@ -38,6 +38,8 @@ button.go{background:var(--gold);border-color:var(--gold);color:#3a1230}
 /* bottom tab bar + verse sheet */
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* whatever the page scrolls to (a field, Save, a status line) stops above the floating bar */
+html{scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;width:min(620px,calc(100% - 16px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;border-radius:24px;background:light-dark(#fffffff2,#2f1529f2);border:1px solid var(--line);box-shadow:0 10px 30px #0003;backdrop-filter:blur(10px)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:18px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700}
 .tabbar a[aria-current=true]{background:light-dark(#fbe3d8,#4d2a44);color:var(--ink)}
@@ -227,7 +229,10 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .form input,.form textarea{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px}
 .form textarea{min-height:88px;resize:vertical}
 .row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
-.fbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+/* iPhones size a date box to its own liking; this holds it to its card */
+.form input[type=date]{display:block;-webkit-appearance:none;appearance:none;max-width:100%;min-height:49px}.form input[type=date]::-webkit-date-and-time-value{text-align:left}
+.fbtns{margin:16px 0 8px}.fbtns .go{min-height:52px;padding:0 32px;font-size:17px}@media(max-width:820px){.fbtns .go{width:100%}}
+.fresh{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.fresh button{border:0;padding:0;font-weight:500;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}
 .side h3{font-size:24px;margin-bottom:10px}
 .saved{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .saved li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -267,8 +272,8 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
      <label for="f_pray">My prayer</label><textarea id="f_pray"></textarea></div>
     <div class="step"><h3><i>7</i>Bring it to the group</h3><p>Questions you still got, or something to ask your group.</p>
      <label for="f_q">Questions</label><textarea id="f_q"></textarea>
-     <div class="fbtns"><button type="submit" class="go">Save study</button><button type="button" id="clearS">Start fresh</button></div>
-     <div class="status" id="sstat" role="status"></div></div>
+     <div class="fbtns"><button type="submit" class="go">Save study</button></div>
+     <div class="status" id="sstat" role="status"></div><div class="fresh"><button type="button" id="clearS">Start fresh</button></div></div>
    </form>
    <aside class="side"><h3>My studies</h3><p class="note" id="savenote">Only you can see these.</p><ul class="saved" id="slist"></ul><h3 class="mlist" style="margin-top:26px">My verses</h3><p class="note">Saved, highlighted and noted verses. Only you can see these.</p><ul class="saved" id="mlist"></ul></aside>
   </div>
@@ -459,14 +464,14 @@ let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},
  unsaved=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>k!=="f_date"&&F[k].value.trim()),
  /* the draft remembers which saved study it belongs to, so a reload doesn't turn the next save into a copy */
  keepDraft=()=>ls.set("wob_draft",{...readForm(),_id:editing,_clean:clean}),
- studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date","f_text"].includes(k)&&F[k].value.trim());
+ studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date"].includes(k)&&F[k].value.trim());
 const draft=ls.get("wob_draft");if(draft){fillForm(draft);editing=draft._id||null;clean=draft._clean||""}else F.f_date.value=today();
 /* drafts from before the id was kept: if one matches a saved study word for word, it is that study */
 let oldDraft=!!draft&&!("_id" in draft);
 const adopt=()=>{if(!oldDraft||editing)return;const now=JSON.stringify(readForm()),m=studies.find(x=>JSON.stringify(Object.fromEntries(keys.map(k=>[k,x[k]||""])))===now);if(m&&F.f_ref.value.trim()){oldDraft=false;editing=m.id;markClean();keepDraft()}};
 $("sform").addEventListener("input",e=>{keepDraft();if(e.target===F.f_ref)refErr("");if($("sstat").dataset.k==="ok")sstat("");if(undoFor==="form")hideUndo()});
 /* save status. "ok" stays until the next edit, "err" and "busy" stay until the next try, anything else fades */
-const sstat=(m,k="")=>{const el=$("sstat");el.textContent=m;el.dataset.k=k;el.classList.toggle("err",k==="err");clearTimeout(sstat.t);if(!k)sstat.t=setTimeout(()=>el.textContent="",3000)};
+const sstat=(m,k="")=>{const el=$("sstat");el.textContent=m;el.dataset.k=k;el.classList.toggle("err",k==="err");if(k==="ok"||k==="err")el.scrollIntoView({block:"nearest"});clearTimeout(sstat.t);if(!k)sstat.t=setTimeout(()=>el.textContent="",3000)};
 /* ask first. Built in the page because Claude blocks the browser's own confirm box */
 const ask=(h,p,yes)=>new Promise(res=>{const d=$("ask");$("askh").textContent=h;$("askp").textContent=p;$("askyes").textContent=yes;let ok=false;
  $("askyes").onclick=()=>{ok=true;d.close()};$("askno").onclick=()=>d.close();d.onclose=()=>res(ok);d.showModal()});
@@ -759,6 +764,12 @@ $("q").addEventListener("input",()=>{if(sel)closeSel();shown=24;clearTimeout(dra
 $("vmore").addEventListener("click",()=>{shown+=24;drawVerses()});
 $("vlist").addEventListener("click",e=>{const b=e.target.closest("[data-full]");if(b)fullChapter(atBtn(b.closest(".v").querySelector(".vs")))});
 drawChips();drawVerses();
+/* a link straight to a section: the Bible text loads in above it, so hold the spot until the page settles or the reader moves */
+{const t=document.getElementById(location.hash.slice(1));if(t&&t.matches("section.band")&&"ResizeObserver" in window){
+ const ro=new ResizeObserver(()=>t.scrollIntoView({behavior:"instant"})),evs=["wheel","touchstart","pointerdown","keydown","hashchange"];
+ const stop=()=>{ro.disconnect();evs.forEach(e=>removeEventListener(e,stop,true))};
+ evs.forEach(e=>addEventListener(e,stop,{capture:true,passive:true}));ro.observe(document.body);
+ const settled=()=>stReady?setTimeout(stop,2500):setTimeout(settled,200);settled()}}
 /* bottom tabs: highlight the section on screen */
 const TABS=["home","read","study","social","word"];
 const setTab=()=>{let cur="home";const y=innerHeight*.35;TABS.forEach(t=>{const el=$(t);if(el&&el.getBoundingClientRect().top<=y)cur=t});document.querySelectorAll(".tabbar a").forEach(a=>a.setAttribute("aria-current",String(a.dataset.tab===cur)))};
