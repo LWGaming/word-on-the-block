@@ -234,6 +234,13 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .saved li button{min-height:36px;font-size:14px;padding:0 10px}
 .saved b{display:block}.saved span{font-size:13px;color:var(--mute)}
 .status{font-size:14px;color:var(--mute);min-height:22px}
+.status.err,.step .ferr{color:var(--red);font-weight:700}.step .ferr{margin:6px 0 0;font-size:14px}.ferr[hidden]{display:none}
+.form input[aria-invalid=true]{border-color:var(--red)}
+.ask{width:min(420px,calc(100% - 32px));border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--card);color:var(--ink)}
+.ask::backdrop{background:#1f0c1b99}.ask h3{font-size:26px;overflow-wrap:anywhere}.ask p{margin:8px 0 18px}.ask div{display:flex;flex-wrap:wrap;gap:10px}.ask button{flex:1 1 130px}
+.ask .bad{background:#c72c5e;border-color:#c72c5e;color:#fff}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:22;width:min(480px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--deep);color:#fff3ec;border:1px solid #ffffff33;box-shadow:0 8px 24px #0004}
+.undo[hidden]{display:none}.undo span{flex:1;font-size:15px;overflow-wrap:anywhere}
 @media(max-width:820px){.sgrid{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="study">
@@ -243,7 +250,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
   <div class="sgrid">
    <form class="form" id="sform">
     <div class="step"><h3><i>1</i>Pick your passage</h3><p>Choose a verse or a few verses. Short is fine. Deep beats long.</p>
-     <div class="row2"><div><label for="f_ref">Passage</label><input id="f_ref" placeholder="e.g. Psalm 23:1–4"></div><div><label for="f_date">Date</label><input id="f_date" type="date"></div></div>
+     <div class="row2"><div><label for="f_ref">Passage</label><input id="f_ref" placeholder="e.g. Psalm 23:1–4" aria-describedby="referr"><p class="ferr" id="referr" role="alert" hidden></p></div><div><label for="f_date">Date</label><input id="f_date" type="date"></div></div>
      <label for="f_text">Write it out (from here or your own Bible)</label><textarea id="f_text"></textarea></div>
     <div class="step"><h3><i>2</i>Know the backstory</h3><p>Who wrote it? Who were they talking to? What was going on at the time? Read the chapter around it.</p>
      <label for="f_ctx">Context</label><textarea id="f_ctx"></textarea></div>
@@ -267,6 +274,9 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
   </div>
  </div>
 </section>
+
+<dialog class="ask" id="ask" aria-labelledby="askh" aria-describedby="askp"><h3 id="askh"></h3><p id="askp"></p><div><button type="button" id="askno" autofocus>Keep it</button><button type="button" class="bad" id="askyes"></button></div></dialog>
+<div class="undo" id="undo" hidden><span id="undot" role="status"></span><button type="button" class="go" id="undob">Undo</button></div>
 
 <style>
 #social{background:light-dark(#fae8e0,#28101f)}
@@ -422,7 +432,7 @@ const V=[
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},/* true only when the browser really kept it */set(k,v){try{const t=JSON.stringify(v);localStorage.setItem(k,t);return localStorage.getItem(k)===t}catch(e){return false}}};
 
 /* verse of the day */
 const now=new Date(),doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5),vd=V[doy%V.length];
@@ -438,15 +448,24 @@ $("showk").checked=KJV_ON&&ls.get("wob_k")===true;syncK();$("showk").addEventLis
 /* the study */
 const keys=["f_ref","f_date","f_text","f_ctx","f_obs","f_words","f_mean","f_xref","f_app","f_step","f_pray","f_q"];
 const F={};keys.forEach(k=>F[k]=$(k));
-let editing=null,studies=[],sdb=null,uid=null;
+let editing=null,studies=[],sdb=null,uid=null,page=0;/* page counts up each time a different study fills the form */
 const readForm=()=>{const o={};keys.forEach(k=>o[k]=F[k].value);return o};
-const fillForm=o=>keys.forEach(k=>F[k].value=o[k]||"");
+const refErr=m=>{$("referr").textContent=m;$("referr").hidden=!m;m?F.f_ref.setAttribute("aria-invalid","true"):F.f_ref.removeAttribute("aria-invalid")};
+const fillForm=o=>{page++;refErr("");keys.forEach(k=>F[k].value=o[k]||"")};
 function clearForm(){editing=null;fillForm({f_date:today()});ls.set("wob_draft",null);markClean()}
 /* true when the open study has writing in it that isn't saved yet */
 let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date","f_text"].includes(k)&&F[k].value.trim());
 const draft=ls.get("wob_draft");draft?fillForm(draft):F.f_date.value=today();
-$("sform").addEventListener("input",()=>ls.set("wob_draft",readForm()));
-const sstat=m=>{$("sstat").textContent=m;clearTimeout(sstat.t);sstat.t=setTimeout(()=>$("sstat").textContent="",3000)};
+$("sform").addEventListener("input",e=>{ls.set("wob_draft",readForm());if(e.target===F.f_ref)refErr("");if($("sstat").dataset.k==="ok")sstat("");if(undoFor==="form")hideUndo()});
+/* save status. "ok" stays until the next edit, "err" and "busy" stay until the next try, anything else fades */
+const sstat=(m,k="")=>{const el=$("sstat");el.textContent=m;el.dataset.k=k;el.classList.toggle("err",k==="err");clearTimeout(sstat.t);if(!k)sstat.t=setTimeout(()=>el.textContent="",3000)};
+/* ask first. Built in the page because Claude blocks the browser's own confirm box */
+const ask=(h,p,yes)=>new Promise(res=>{const d=$("ask");$("askh").textContent=h;$("askp").textContent=p;$("askyes").textContent=yes;let ok=false;
+ $("askyes").onclick=()=>{ok=true;d.close()};$("askno").onclick=()=>d.close();d.onclose=()=>res(ok);d.showModal()});
+let undoFor="";const hideUndo=()=>{clearTimeout(hideUndo.t);$("undo").hidden=true;undoFor=""};
+const offerUndo=(m,what,fn)=>{hideUndo();undoFor=what;$("undo").hidden=false;$("undob").hidden=!fn;$("undot").textContent=m;
+ $("undob").onclick=async()=>{clearTimeout(hideUndo.t);$("undob").disabled=true;const ok=await fn();$("undob").disabled=false;if(ok)hideUndo();else $("undot").textContent="Couldn't bring it back yet. Try again."};
+ hideUndo.t=setTimeout(hideUndo,10000)};
 const drawSaved=()=>{const ul=$("slist");ul.textContent="";
  if(!studies.length){const li=document.createElement("li");li.textContent="No studies saved yet. Your first one will show up here.";ul.append(li);return}
  studies.slice().sort((a,b)=>(b.saved||0)-(a.saved||0)).forEach(s=>{const li=document.createElement("li"),d=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
@@ -454,14 +473,35 @@ const drawSaved=()=>{const ul=$("slist");ul.textContent="";
   const o=document.createElement("button");o.type="button";o.textContent="Open";o.onclick=()=>{editing=s.id;fillForm(s);markClean();location.hash="study";sstat("Opened "+(s.f_ref||"study"))};
   const x=document.createElement("button");x.type="button";x.textContent="Delete";x.onclick=()=>delStudy(s.id);
   const g=document.createElement("div");g.style.cssText="display:flex;gap:6px";g.append(o,x);li.append(d,g);ul.append(li)})};
-async function delStudy(id){if(sdb){try{await sdb.doc(id).delete()}catch(e){sstat("Couldn't delete right now.")}}else{studies=studies.filter(s=>s.id!==id);ls.set("wob_studies",studies);drawSaved()}if(editing===id)editing=null}
-async function saveStudy(){const o=readForm();if(!o.f_ref.trim())o.f_ref="Untitled study";
+/* this device's list, read fresh so another open tab's studies don't get wiped */
+const keepLocal=list=>{if(!ls.set("wob_studies",list))return false;studies=list;drawSaved();return true};
+const localList=()=>ls.get("wob_studies")||studies;
+async function delStudy(id){const rec=studies.find(s=>s.id===id);if(!rec)return;const name=rec.f_ref||"Untitled study";
+ if(!await ask("Delete "+name+"?","This takes the study and everything you wrote in it off your list.","Delete study"))return;
+ let ok=true;if(sdb){try{await sdb.doc(id).delete()}catch(e){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id));
+ if(!ok){offerUndo("Couldn't delete "+name+". It's still in My studies.","msg");return}
+ const was=editing===id,pg=page;if(was)editing=null;
+ offerUndo("Deleted "+name+".","delete",async()=>{
+  if(sdb){try{await sdb.doc(id).set(rec)}catch(e){return false}}else if(!keepLocal(localList().filter(s=>s.id!==id).concat(rec)))return false;
+  if(was&&page===pg&&!editing)editing=id;return true});
+ $("undob").focus({preventScroll:true})}
+let saving=false;
+async function saveStudy(){if(saving)return false;saving=true;const btn=$("sform").querySelector("[type=submit]");btn.disabled=true;
+ const o=readForm(),snap=JSON.stringify(o),pg=page;if(!o.f_ref.trim())o.f_ref="Untitled study";
  const id=editing||("s"+Date.now().toString(36));editing=id;const rec={...o,id,saved:Date.now()};
- if(sdb){try{await sdb.doc(id).set(rec);sstat("Saved.")}catch(err){sstat("Couldn't save right now. Try again.");return false}}
- else{studies=studies.filter(s=>s.id!==id).concat(rec);ls.set("wob_studies",studies);drawSaved();sstat("Saved on this device.")}
- markClean();return true}
-$("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){sstat("Add a passage first.");F.f_ref.focus();return}saveStudy()});
-$("clearS").onclick=()=>{clearForm();sstat("Fresh page.")};
+ sstat("Saving…","busy");const slow=setTimeout(()=>sstat("Still saving. Keep this page open.","busy"),8000);
+ let ok=true;const cloud=!!sdb;
+ if(cloud){try{await sdb.doc(id).set(rec)}catch(err){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id).concat(rec));
+ clearTimeout(slow);saving=false;btn.disabled=false;
+ if(!ok){sstat(cloud?"Save failed. Your writing is still on this page. Check your connection, then tap Save study again.":"Save failed. This browser isn't letting the app store anything. Your writing is still on this page, so copy it somewhere safe before you close it. Private browsing or full storage can cause this.","err");return false}
+ if(page===pg){clean=snap;const more=JSON.stringify(readForm())!==snap;sstat(more?"Saved. What you typed since then isn't saved yet.":cloud?"Saved.":"Saved on this device.","ok")}else sstat("");
+ return true}
+$("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){sstat("");refErr("Add a passage first.");F.f_ref.focus({preventScroll:true});F.f_ref.scrollIntoView({block:"center",behavior:wobCalm?"auto":"smooth"});return}saveStudy()});
+$("clearS").onclick=async()=>{if(saving)return;const o=readForm();
+ if(!keys.some(k=>k!=="f_date"&&o[k].trim())){clearForm();sstat("Fresh page.");return}
+ if(!await ask("Start fresh?","This clears everything on this page. Studies you already saved stay in My studies.","Clear page"))return;
+ const id=editing,was=clean;clearForm();sstat("");
+ offerUndo("Page cleared.","form",()=>{fillForm(o);editing=id;clean=was;ls.set("wob_draft",o);return true})};
 studies=ls.get("wob_studies")||[];drawSaved();
 
 /* group chat removed for now (owner, 2026-12-30); the earlier version has it */
@@ -501,11 +541,11 @@ async function drawVids(){const box=$("wfeed"),q=$("wq").value.trim().toLowerCas
  if(run!==drawVids.n)return;
  list.forEach(v=>{const c=document.createElement("article");c.className="vc";
   if(v.kind==="file"&&v.asset){const vd=document.createElement("video");vd.controls=true;vd.preload="metadata";vd.playsInline=true;vd.src="/_blob/"+encodeURIComponent(v.asset);c.append(vd)}
-  else if(v.kind==="link"&&/instagram\.com\/(reel|p)\/([\w-]+)/i.test(v.url||"")){const fr=document.createElement("iframe");fr.src="https://www.instagram.com/reel/"+v.url.match(/instagram\.com\/(?:reel|p)\/([\w-]+)/i)[1]+"/embed";fr.loading="lazy";fr.allowFullscreen=true;fr.setAttribute("scrolling","no");fr.title=v.title||"Instagram reel";c.append(fr)}
+  else if(!window.claude&&v.kind==="link"&&/instagram\.com\/(reel|p)\/([\w-]+)/i.test(v.url||"")){const fr=document.createElement("iframe");fr.src="https://www.instagram.com/reel/"+v.url.match(/instagram\.com\/(?:reel|p)\/([\w-]+)/i)[1]+"/embed";fr.loading="lazy";fr.allowFullscreen=true;fr.setAttribute("scrolling","no");fr.title=v.title||"Instagram reel";c.append(fr)}
   else if(v.kind==="link"&&/^https:\/\//i.test(v.url||"")){const a=document.createElement("a");a.className="lk";a.href=v.url;a.target="_blank";a.rel="noopener noreferrer";
    a.dataset.c=catOf(v);a.innerHTML=`<span></span><div class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg></div><div><h4></h4><span></span></div>`;
    const sp=a.querySelectorAll("span");sp[0].textContent=catOf(v)+(isReel(v)?" · Reel":"");a.querySelector("h4").textContent=v.title||"Untitled";sp[1].textContent=plat(v.url)+" ↗";c.append(a)}
-  const bd=document.createElement("div");bd.className="bd";const h=document.createElement("h4");h.textContent=v.title||"Untitled";bd.append(h);
+  const bd=document.createElement("div");bd.className="bd";const h=document.createElement("h4");h.textContent=v.title||"Untitled";if(!c.querySelector(".lk"))bd.append(h);
   const by=document.createElement("div");by.className="by";const poster=v.uid===uid?"you":((ps[v.uid]&&ps[v.uid].name)||"someone");
   const who=[v.speaker,v.church].filter(Boolean).join(" · ");by.textContent=v.pick?who:who+(who?" — ":"")+"posted by "+poster+", "+fmt(v.ts||0);bd.append(by);
   if(v.desc){const d=document.createElement("div");d.className="ds";d.textContent=v.desc;bd.append(d)}
