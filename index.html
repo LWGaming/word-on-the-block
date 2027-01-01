@@ -224,6 +224,20 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
 .step:first-of-type{border-top:0;padding-top:0}
 .step h3{font-size:22px;display:flex;gap:10px;align-items:baseline}
 .step h3 i{font-style:normal;background:#c72c5e;color:#fff;font-family:"Work Sans";font-weight:700;font-size:14px;border-radius:999px;padding:2px 10px}
+/* one step open at a time; the others fold down to their title */
+.sprog{position:sticky;top:var(--navh,52px);z-index:4;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:0 0 6px;padding:10px 0;background:var(--card);font-size:14px}
+.sprog span:not(.bars){color:var(--mute)}.bars{flex:1 0 100%;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.bars i{height:8px;border-radius:99px;background:var(--line)}.bars i.ok{background:#c72c5e}.bars i.on{background:var(--gold);outline:2px solid var(--gold);outline-offset:1px}
+.step{scroll-margin-top:calc(var(--navh,52px) + 62px)}.step:not(.on){padding:4px 0}.step:first-of-type:not(.on){padding-top:0}
+.step h3 button{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;padding:0;border:0;border-radius:6px;text-align:left;font:inherit;letter-spacing:inherit}
+.step h3 button>i{flex:none}.step:not(.on) h3{font-size:19px}.step:not(.on):not(.ok) h3 button{color:var(--mute)}.step:not(.on):not(.ok) h3 i{background:var(--line);color:var(--ink)}
+.step h3 small{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 14px/1.4 "Work Sans",system-ui,sans-serif;letter-spacing:0;color:var(--mute);text-align:right}.step.on h3 small{display:none}
+.step h3 button>span{flex:none}.step h3 em{flex:none;font:700 14px/1 "Work Sans",system-ui,sans-serif;letter-spacing:0;color:var(--red)}.step:not(.ok) h3 em{display:none}
+.step .sb[hidden]{display:none}.snav{display:flex;gap:10px;margin-top:14px}.snav button{flex:1;max-width:200px}.snav button:last-child{margin-left:auto}
+.sfoot{border-top:1px solid var(--line);padding-top:4px}
+.sdone h3{font-size:clamp(32px,5vw,44px)}.sdone h3:focus{outline:0}.sdref{margin:10px 0 2px;font-size:18px}.sdref span{color:var(--mute);font-size:15px}
+.sda{border-top:1px solid var(--line);padding:14px 0}.sda h4{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;font:400 20px/1.15 Anton,Impact,sans-serif}.sda h4 button{min-height:40px;border-width:1px;padding:0 14px;font:700 14px "Work Sans",system-ui,sans-serif}
+.sda b{display:block;margin-top:8px;font-size:13px;color:var(--mute)}.sda p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.sda .none{color:var(--mute)}
 .step p{margin:4px 0 10px;color:var(--mute);font-size:15px}
 .form label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
 .form input,.form textarea{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px}
@@ -254,6 +268,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
   <p class="note">Go deep on one passage. Work through each step, and save it to your own list.</p>
   <div class="sgrid">
    <form class="form" id="sform">
+    <p class="sprog" id="sprog"><b id="spt"></b><span id="spd"></span><span class="bars" id="spb" aria-hidden="true"></span></p>
     <div class="step"><h3><i>1</i>Pick your passage</h3><p>Choose a verse or a few verses. Short is fine. Deep beats long.</p>
      <div class="row2"><div><label for="f_ref">Passage</label><input id="f_ref" placeholder="e.g. Psalm 23:1–4" aria-describedby="referr"><p class="ferr" id="referr" role="alert" hidden></p></div><div><label for="f_date">Date</label><input id="f_date" type="date"></div></div>
      <label for="f_text">Write it out (from here or your own Bible)</label><textarea id="f_text"></textarea></div>
@@ -271,10 +286,13 @@ document.addEventListener("click",e=>{if(!e.target.closest("#brand")||busy)retur
     <div class="step"><h3><i>6</i>Talk to God</h3><p>Pray it back. Thank Him, be honest, ask for help.</p>
      <label for="f_pray">My prayer</label><textarea id="f_pray"></textarea></div>
     <div class="step"><h3><i>7</i>Bring it to the group</h3><p>Questions you still got, or something to ask your group.</p>
-     <label for="f_q">Questions</label><textarea id="f_q"></textarea>
-     <div class="fbtns"><button type="submit" class="go">Save study</button></div>
+     <label for="f_q">Questions</label><textarea id="f_q"></textarea></div>
+    <div class="sfoot"><div class="fbtns"><button type="submit" class="go">Save study</button></div>
      <div class="status" id="sstat" role="status"></div><div class="fresh"><button type="button" id="clearS">Start fresh</button></div></div>
    </form>
+   <div class="form sdone" id="sdone" hidden><h3 id="sdh" tabindex="-1"></h3><p class="sdref"><b id="sdr"></b> <span id="sdd"></span></p><p class="note" id="sdn"></p>
+    <div id="sdl"></div>
+    <div class="fbtns"><button type="button" class="go" id="sdnew">Start a new one</button></div></div>
    <aside class="side"><h3>My studies</h3><p class="note" id="savenote">Only you can see these.</p><ul class="saved" id="slist"></ul><h3 class="mlist" style="margin-top:26px">My verses</h3><p class="note">Saved, highlighted and noted verses. Only you can see these.</p><ul class="saved" id="mlist"></ul></aside>
   </div>
  </div>
@@ -455,17 +473,45 @@ const keys=["f_ref","f_date","f_text","f_ctx","f_obs","f_words","f_mean","f_xref
 const F={};keys.forEach(k=>F[k]=$(k));
 let editing=null,studies=[],sdb=null,uid=null,page=0;/* page counts up each time a different study fills the form */
 const readForm=()=>{const o={};keys.forEach(k=>o[k]=F[k].value);return o};
+/* the seven steps: one open at a time, nothing locked, and every answer stays in its field */
+let cur=1,done=false;
+const steps=[...document.querySelectorAll("#sform .step")].map((el,i)=>{const h=el.querySelector("h3"),num=h.querySelector("i"),name=h.textContent.slice(num.textContent.length).trim(),n=i+1;
+ const sb=document.createElement("div");sb.className="sb";sb.id="sb"+n;while(h.nextSibling)sb.append(h.nextSibling);
+ const b=document.createElement("button"),t=document.createElement("span"),ok=document.createElement("em"),pre=document.createElement("small");
+ b.type="button";b.id="sh"+n;b.setAttribute("aria-controls",sb.id);t.textContent=name;ok.textContent="✓";ok.setAttribute("aria-label","done");b.append(num,t,ok,pre);h.textContent="";h.append(b);b.onclick=()=>goStep(n);
+ const nav=document.createElement("div");nav.className="snav";
+ [[n>1,"← Back",-1],[n<7,"Next →",1]].forEach(([show,l,d])=>{if(!show)return;const x=document.createElement("button");x.type="button";x.textContent=l;x.onclick=()=>{if(n===1&&d>0&&!F.f_ref.value.trim()){needRef();return}goStep(n+d)};nav.append(x)});
+ sb.append(nav);el.append(sb);const ids=[...sb.querySelectorAll("input,textarea")].map(f=>f.id);$("spb").append(document.createElement("i"));return{el,b,sb,pre,name,ids}});
+const has=i=>i===0?!!F.f_ref.value.trim():steps[i].ids.some(k=>F[k].value.trim());
+const firstOpen=()=>{const i=steps.findIndex((_,i)=>!has(i));return i<0?1:i+1};
+function drawSteps(){let n=0;steps.forEach((s,i)=>{const ok=has(i),on=i+1===cur;n+=ok;s.el.classList.toggle("on",on);s.el.classList.toggle("ok",ok);s.sb.hidden=!on;s.b.setAttribute("aria-expanded",String(on));
+  s.pre.textContent=ok?(F[s.ids.find(k=>F[k].value.trim())].value.trim().replace(/\s+/g," ").slice(0,80)):"";$("spb").children[i].className=(ok?"ok":"")+(on?" on":"")});
+ $("spt").textContent="Step "+cur+" of 7";$("spd").textContent=n===7?"All 7 filled in":n+" filled in"}
+function goStep(n){cur=n;showDone(false);keepDraft();document.documentElement.style.setProperty("--navh",document.querySelector(".nav").offsetHeight+"px");
+ steps[n-1].b.focus({preventScroll:true});steps[n-1].el.scrollIntoView({block:"start",behavior:wobCalm?"auto":"smooth"})}
+const needRef=()=>{if(cur!==1)goStep(1);sstat("");refErr("Add a passage first.");F.f_ref.focus({preventScroll:true});F.f_ref.scrollIntoView({block:"center",behavior:wobCalm?"auto":"smooth"})};
+/* the finish: what they wrote, read back, each part one tap from editing */
+function showDone(on){done=on;$("sform").hidden=on;$("sdone").hidden=!on;if(!on)return;
+ const left=steps.filter((_,i)=>!has(i)).length,[y,m,d]=F.f_date.value.split("-").map(Number);
+ $("sdh").textContent=left?"Study saved.":"You finished the whole study.";$("sdr").textContent=F.f_ref.value.trim();
+ $("sdd").textContent=y?new Date(y,m-1,d).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}):"";
+ $("sdn").textContent=(sdb?"Saved":"Saved on this device")+". You can find it in My studies."+(left?" "+left+(left===1?" step is":" steps are")+" still open if you want to come back to "+(left===1?"it.":"them."):"");
+ $("sdl").textContent="";steps.forEach((s,i)=>{const w=document.createElement("div"),h=document.createElement("h4"),t=document.createElement("span"),b=document.createElement("button");w.className="sda";t.textContent=s.name;
+  b.type="button";b.textContent=has(i)?"Edit":"Add";b.setAttribute("aria-label",b.textContent+": "+s.name);b.onclick=()=>goStep(i+1);h.append(t,b);w.append(h);let any=false;
+  s.ids.forEach(k=>{const v=F[k].value.trim();if(!v||k==="f_ref"||k==="f_date")return;any=true;const l=document.createElement("b"),q=document.createElement("p");l.textContent=s.sb.querySelector('label[for="'+k+'"]').textContent;q.textContent=v;w.append(l,q)});
+  if(!any&&i>0){const q=document.createElement("p");q.className="none";q.textContent="Nothing here yet.";w.append(q)}$("sdl").append(w)})}
 const refErr=m=>{$("referr").textContent=m;$("referr").hidden=!m;m?F.f_ref.setAttribute("aria-invalid","true"):F.f_ref.removeAttribute("aria-invalid")};
-const fillForm=o=>{page++;refErr("");keys.forEach(k=>F[k].value=o[k]||"")};
+const fillForm=o=>{page++;refErr("");keys.forEach(k=>F[k].value=o[k]||"");cur=1;showDone(false);drawSteps()};
 function clearForm(){editing=null;fillForm({f_date:today()});ls.set("wob_draft",null);markClean()}
 /* true when the open study has writing in it that isn't saved yet */
 let clean="";const markClean=()=>{clean=JSON.stringify(readForm())},
  /* anything on the page that would be lost if another study replaced it */
  unsaved=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>k!=="f_date"&&F[k].value.trim()),
  /* the draft remembers which saved study it belongs to, so a reload doesn't turn the next save into a copy */
- keepDraft=()=>ls.set("wob_draft",{...readForm(),_id:editing,_clean:clean}),
+ keepDraft=()=>{drawSteps();return ls.set("wob_draft",{...readForm(),_id:editing,_clean:clean,_step:cur,_done:done})},
  studyDirty=()=>JSON.stringify(readForm())!==clean&&keys.some(k=>!["f_ref","f_date"].includes(k)&&F[k].value.trim());
-const draft=ls.get("wob_draft");if(draft){fillForm(draft);editing=draft._id||null;clean=draft._clean||""}else F.f_date.value=today();
+const draft=ls.get("wob_draft");if(draft){fillForm(draft);editing=draft._id||null;clean=draft._clean||"";cur=draft._step||firstOpen();if(draft._done&&editing&&!unsaved())showDone(true)}else F.f_date.value=today();
+drawSteps();
 /* drafts from before the id was kept: if one matches a saved study word for word, it is that study */
 let oldDraft=!!draft&&!("_id" in draft);
 const adopt=()=>{if(!oldDraft||editing)return;const now=JSON.stringify(readForm()),m=studies.find(x=>JSON.stringify(Object.fromEntries(keys.map(k=>[k,x[k]||""])))===now);if(m&&F.f_ref.value.trim()){oldDraft=false;editing=m.id;markClean();keepDraft()}};
@@ -493,17 +539,17 @@ async function delStudy(id){const rec=studies.find(s=>s.id===id);if(!rec)return;
  if(!await ask("Delete "+name+"?","This takes the study and everything you wrote in it off your list.","Delete study"))return;
  let ok=true;if(sdb){try{await sdb.doc(id).delete()}catch(e){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id));
  if(!ok){offerUndo("Couldn't delete "+name+". It's still in My studies.","msg");return}
- const was=editing===id,pg=page;if(was){editing=null;clean="";keepDraft()}
+ const was=editing===id,pg=page;if(was){editing=null;clean="";showDone(false);keepDraft()}
  offerUndo("Deleted "+name+".","delete",async()=>{
   if(sdb){try{await sdb.doc(id).set(rec)}catch(e){return false}}else if(!keepLocal(localList().filter(s=>s.id!==id).concat(rec)))return false;
   if(was&&page===pg&&!editing){editing=id;clean=JSON.stringify(Object.fromEntries(keys.map(k=>[k,rec[k]||""])));keepDraft()}return true});
  $("undob").focus({preventScroll:true})}
 let saving=false;
-async function openStudy(s){if(saving)return;const name=s.f_ref||"Untitled study",lose=unsaved(),o=readForm(),id=editing,was=clean;
+async function openStudy(s){if(saving)return;const name=s.f_ref||"Untitled study",lose=unsaved(),o=readForm(),id=editing,was=clean,at=cur;
  if(lose&&!await ask("Open "+name+"?","What you wrote on this page isn't saved yet, and opening this study replaces it. To save it first, tap Keep it, then Save study.","Open anyway"))return;
- oldDraft=false;hideUndo();editing=s.id;fillForm(s);markClean();keepDraft();history.replaceState(null,"","#study");$("study").scrollIntoView();sstat("Opened "+name);
- if(lose)offerUndo("Opened "+name+".","form",()=>{fillForm(o);editing=id;clean=was;keepDraft();sstat("");return true})}
-async function saveStudy(){if(saving)return false;saving=true;const btn=$("sform").querySelector("[type=submit]");btn.disabled=true;
+ oldDraft=false;hideUndo();editing=s.id;fillForm(s);cur=firstOpen();markClean();keepDraft();history.replaceState(null,"","#study");$("study").scrollIntoView();sstat("Opened "+name);
+ if(lose)offerUndo("Opened "+name+".","form",()=>{fillForm(o);cur=at;editing=id;clean=was;keepDraft();sstat("");return true})}
+async function saveStudy(finish){if(saving)return false;saving=true;const btn=$("sform").querySelector("[type=submit]");btn.disabled=true;
  const o=readForm(),snap=JSON.stringify(o),pg=page;if(!o.f_ref.trim())o.f_ref="Untitled study";
  const id=editing||("s"+Date.now().toString(36));editing=id;const rec={...o,id,saved:Date.now()};
  sstat("Saving…","busy");const slow=setTimeout(()=>sstat("Still saving. Keep this page open.","busy"),8000);
@@ -511,14 +557,16 @@ async function saveStudy(){if(saving)return false;saving=true;const btn=$("sform
  if(cloud){try{await sdb.doc(id).set(rec)}catch(err){ok=false}}else ok=keepLocal(localList().filter(s=>s.id!==id).concat(rec));
  clearTimeout(slow);saving=false;btn.disabled=false;
  if(!ok){sstat(cloud?"Save failed. Your writing is still on this page. Check your connection, then tap Save study again.":"Save failed. This browser isn't letting the app store anything. Your writing is still on this page, so copy it somewhere safe before you close it. Private browsing or full storage can cause this.","err");return false}
- if(page===pg){clean=snap;keepDraft();const more=JSON.stringify(readForm())!==snap;sstat(more?"Saved. What you typed since then isn't saved yet.":cloud?"Saved.":"Saved on this device.","ok")}else sstat("");
+ if(page===pg){clean=snap;keepDraft();const more=JSON.stringify(readForm())!==snap;sstat(more?"Saved. What you typed since then isn't saved yet.":cloud?"Saved.":"Saved on this device.","ok");
+  if(!more&&finish&&(cur===7||steps.every((_,i)=>has(i)))){hideUndo();showDone(true);keepDraft();$("sdh").focus({preventScroll:true});$("study").scrollIntoView()}}else sstat("");
  return true}
-$("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){sstat("");refErr("Add a passage first.");F.f_ref.focus({preventScroll:true});F.f_ref.scrollIntoView({block:"center",behavior:wobCalm?"auto":"smooth"});return}saveStudy()});
+$("sform").addEventListener("submit",e=>{e.preventDefault();if(!F.f_ref.value.trim()){needRef();return}saveStudy(true)});
 $("clearS").onclick=async()=>{if(saving)return;const o=readForm();
  if(!keys.some(k=>k!=="f_date"&&o[k].trim())){clearForm();sstat("Fresh page.");return}
  if(!await ask("Start fresh?","This clears everything on this page. Studies you already saved stay in My studies.","Clear page"))return;
- const id=editing,was=clean;clearForm();sstat("");
- offerUndo("Page cleared.","form",()=>{fillForm(o);editing=id;clean=was;keepDraft();return true})};
+ const id=editing,was=clean,at=cur;clearForm();sstat("");
+ offerUndo("Page cleared.","form",()=>{fillForm(o);cur=at;editing=id;clean=was;keepDraft();return true})};
+$("sdnew").onclick=()=>{clearForm();sstat("Fresh page.");goStep(1)};
 studies=ls.get("wob_studies")||[];drawSaved();adopt();
 
 /* group chat removed for now (owner, 2026-12-30); the earlier version has it */
